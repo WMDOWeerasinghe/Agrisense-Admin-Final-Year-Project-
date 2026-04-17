@@ -1,99 +1,50 @@
+import { useEffect, useState } from "react";
 import Layout from "../components/Layout";
 import StatCard from "../components/StatCard";
-import TableCard from "../components/TableCard";
-import { statsData, recentActivities, newsList, usersList } from "../data/dashboardData";
+import { supabase } from "../lib/supabase";
 
 const DashboardPage = () => {
+  const [stats, setStats] = useState({
+    news: 0,
+    crops: 0,
+    diseases: 0,
+    users: 0,
+  });
+
+  useEffect(() => {
+    const loadStats = async () => {
+      const [{ count: newsCount }, { count: cropsCount }, { count: diseasesCount }, { count: usersCount }] =
+        await Promise.all([
+          supabase.from("news").select("*", { count: "exact", head: true }),
+          supabase.from("crops").select("*", { count: "exact", head: true }),
+          supabase.from("diseases").select("*", { count: "exact", head: true }),
+          supabase.from("profiles").select("*", { count: "exact", head: true }),
+        ]);
+
+      setStats({
+        news: newsCount || 0,
+        crops: cropsCount || 0,
+        diseases: diseasesCount || 0,
+        users: usersCount || 0,
+      });
+    };
+
+    loadStats();
+  }, []);
+
+  const statsData = [
+    { id: 1, title: "Total News", value: stats.news, icon: "news", change: "+0%" },
+    { id: 2, title: "Total Crops", value: stats.crops, icon: "crops", change: "+0%" },
+    { id: 3, title: "Disease Alerts", value: stats.diseases, icon: "diseases", change: "+0%" },
+    { id: 4, title: "Total Users", value: stats.users, icon: "users", change: "+0%" },
+  ];
+
   return (
-    <Layout
-      title="Admin Dashboard"
-      subtitle="Welcome back. Here is your agriculture system overview."
-    >
+    <Layout title="Admin Dashboard" subtitle="System overview">
       <section className="stats-grid">
         {statsData.map((item) => (
-          <StatCard
-            key={item.id}
-            title={item.title}
-            value={item.value}
-            icon={item.icon}
-            change={item.change}
-          />
+          <StatCard key={item.id} {...item} />
         ))}
-      </section>
-
-      <section className="dashboard-row two-columns">
-        <div className="info-card">
-          <div className="card-header-row">
-            <h3>Season Overview</h3>
-            <button className="primary-outline-btn">Update Season</button>
-          </div>
-
-          <div className="season-box">
-            <div className="season-badge">Current Season</div>
-            <h2>Yala Season</h2>
-            <p>
-              The current active farming season is Yala. Crop recommendations,
-              weather updates, and disease alerts are active for this season.
-            </p>
-
-            <div className="season-meta-grid">
-              <div className="meta-box">
-                <span>Start Month</span>
-                <strong>May</strong>
-              </div>
-              <div className="meta-box">
-                <span>End Month</span>
-                <strong>August</strong>
-              </div>
-              <div className="meta-box">
-                <span>Recommended Crops</span>
-                <strong>Rice, Corn</strong>
-              </div>
-              <div className="meta-box">
-                <span>System Status</span>
-                <strong>Active</strong>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="info-card">
-          <div className="card-header-row">
-            <h3>Quick Actions</h3>
-          </div>
-
-          <div className="action-list">
-            <button className="action-button">Add News Article</button>
-            <button className="action-button">Add New Crop</button>
-            <button className="action-button">Publish Disease Alert</button>
-            <button className="action-button">Manage User Accounts</button>
-          </div>
-        </div>
-      </section>
-
-      <section className="dashboard-row two-columns">
-        <TableCard
-          title="Latest News"
-          headers={["Title", "Category", "Status", "Date"]}
-          data={newsList}
-          columns={["title", "category", "status", "date"]}
-        />
-
-        <TableCard
-          title="Recent Users"
-          headers={["Name", "Role", "District", "Status"]}
-          data={usersList}
-          columns={["name", "role", "district", "status"]}
-        />
-      </section>
-
-      <section className="dashboard-row">
-        <TableCard
-          title="Recent Activity"
-          headers={["Activity", "User", "Time", "Status"]}
-          data={recentActivities}
-          columns={["activity", "user", "time", "status"]}
-        />
       </section>
     </Layout>
   );

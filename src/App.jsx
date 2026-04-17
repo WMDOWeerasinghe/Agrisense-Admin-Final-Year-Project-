@@ -1,4 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import ProtectedRoute from "./components/ProtectedRoute";
+import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import NewsPage from "./pages/NewsPage";
 import CropsPage from "./pages/CropsPage";
@@ -10,12 +12,61 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/news" element={<NewsPage />} />
-        <Route path="/crops" element={<CropsPage />} />
-        <Route path="/diseases" element={<DiseasesPage />} />
-        <Route path="/contacts" element={<ContactsPage />} />
-        <Route path="/users" element={<UsersPage />} />
+        <Route path="/login" element={<LoginPage />} />
+
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/news"
+          element={
+            <ProtectedRoute>
+              <NewsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/crops"
+          element={
+            <ProtectedRoute>
+              <CropsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/diseases"
+          element={
+            <ProtectedRoute>
+              <DiseasesPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/contacts"
+          element={
+            <ProtectedRoute>
+              <ContactsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/users"
+          element={
+            <ProtectedRoute>
+              <UsersPage />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );
