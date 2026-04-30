@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import { FiLock, FiMail } from "react-icons/fi";
+import {
+  FiLock,
+  FiMail,
+  FiEye,
+  FiEyeOff,
+  FiShield,
+  FiDatabase,
+  FiCloud,
+} from "react-icons/fi";
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -12,6 +20,7 @@ const LoginPage = () => {
   });
 
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -62,49 +71,112 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-card">
-        <div className="login-brand">
-          <div className="login-brand-icon">A</div>
-          <div>
-            <h1>Agrisense Admin</h1>
-            <p>Sign in to continue</p>
+    <div className="login-shell">
+      <div className="login-hero">
+        <div className="login-hero-overlay" />
+        <div className="login-hero-content">
+          <div className="login-hero-badge">Agrisense Admin Portal</div>
+          <h1>Manage agriculture data with confidence.</h1>
+          <p>
+            Securely control news, crops, diseases, contacts, and user profiles
+            from one centralized dashboard connected to Supabase.
+          </p>
+
+          <div className="login-feature-list">
+            <div className="login-feature-item">
+              <span className="login-feature-icon">
+                <FiShield />
+              </span>
+              <div>
+                <h4>Protected Admin Access</h4>
+                <p>Only authorized admins can access the system.</p>
+              </div>
+            </div>
+
+            <div className="login-feature-item">
+              <span className="login-feature-icon">
+                <FiDatabase />
+              </span>
+              <div>
+                <h4>Live Data Management</h4>
+                <p>Update shared Supabase data used by the mobile app.</p>
+              </div>
+            </div>
+
+            <div className="login-feature-item">
+              <span className="login-feature-icon">
+                <FiCloud />
+              </span>
+              <div>
+                <h4>Cloud Connected</h4>
+                <p>Manage images, guides, and records in real time.</p>
+              </div>
+            </div>
           </div>
         </div>
+      </div>
 
-        <form onSubmit={handleLogin} className="login-form">
-          <div className="form-group">
-            <label>Email</label>
-            <div className="login-input">
-              <FiMail />
-              <input
-                type="email"
-                name="email"
-                placeholder="Enter admin email"
-                value={formData.email}
-                onChange={handleChange}
-              />
+      <div className="login-panel">
+        <div className="login-card-pro">
+          <div className="login-brand-pro">
+            <div className="login-brand-icon-pro">A</div>
+            <div>
+              <h2>Agrisense Admin</h2>
+              <p>Sign in to continue to the dashboard</p>
             </div>
           </div>
 
-          <div className="form-group">
-            <label>Password</label>
-            <div className="login-input">
-              <FiLock />
-              <input
-                type="password"
-                name="password"
-                placeholder="Enter password"
-                value={formData.password}
-                onChange={handleChange}
-              />
+          <form onSubmit={handleLogin} className="login-form-pro">
+            <div className="form-group">
+              <label>Email Address</label>
+              <div className="login-input-pro">
+                <span className="login-input-icon">
+                  <FiMail />
+                </span>
+                <input
+                  type="email"
+                  name="email"
+                  placeholder="Enter admin email"
+                  value={formData.email}
+                  onChange={handleChange}
+                />
+              </div>
             </div>
-          </div>
 
-          <button type="submit" className="primary-btn login-btn" disabled={loading}>
-            {loading ? "Signing in..." : "Login"}
-          </button>
-        </form>
+            <div className="form-group">
+              <label>Password</label>
+              <div className="login-input-pro">
+                <span className="login-input-icon">
+                  <FiLock />
+                </span>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  placeholder="Enter password"
+                  value={formData.password}
+                  onChange={handleChange}
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  {showPassword ? <FiEyeOff /> : <FiEye />}
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" className="login-submit-btn" disabled={loading}>
+              {loading ? "Signing in..." : "Login to Admin Panel"}
+            </button>
+          </form>
+
+          <div className="login-footer-note">
+            Use the admin account created in Supabase Authentication and linked
+            to the <strong>profiles</strong> table with role set to{" "}
+            <strong>admin</strong>.
+          </div>
+        </div>
       </div>
     </div>
   );

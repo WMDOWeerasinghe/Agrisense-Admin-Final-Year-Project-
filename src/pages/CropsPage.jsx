@@ -17,7 +17,7 @@ const initialCropForm = {
   planting_time: "",
   spacing: "",
   watering: "",
-  image_url: "",
+  image_url: null,
 };
 
 const initialStep = {
@@ -59,6 +59,8 @@ const CropsPage = () => {
       .order("created_at", { ascending: false });
 
     if (cropError) {
+      console.error("Fetch crops error:", cropError);
+      alert("Failed to load crops");
       setLoading(false);
       return;
     }
@@ -132,13 +134,13 @@ const CropsPage = () => {
       planting_time: crop.planting_time || "",
       spacing: crop.spacing || "",
       watering: crop.watering || "",
-      image_url: crop.image_url || "",
+      image_url: crop.image_url || null,
     });
 
     setSteps(
       crop.steps && crop.steps.length > 0
         ? crop.steps.map((step) => ({
-            step_icon: step.step_icon || "",
+            step_icon: "",
             step_title: step.step_title || "",
             step_description: step.step_description || "",
           }))
@@ -178,12 +180,24 @@ const CropsPage = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      alert("Please select a JPG, PNG, or WEBP image.");
+      return;
+    }
+
+    const maxSizeInMb = 5;
+    if (file.size > maxSizeInMb * 1024 * 1024) {
+      alert("Image size must be less than 5MB.");
+      return;
+    }
+
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
   };
 
   const uploadImage = async () => {
-    if (!imageFile) return formData.image_url || "";
+    if (!imageFile) return formData.image_url || null;
 
     const fileExt = imageFile.name.split(".").pop();
     const fileName = `${Date.now()}-${Math.random()
@@ -193,18 +207,27 @@ const CropsPage = () => {
 
     const { error: uploadError } = await supabase.storage
       .from("crop-images")
-      .upload(filePath, imageFile);
+      .upload(filePath, imageFile, {
+        cacheControl: "3600",
+        upsert: false,
+      });
 
     if (uploadError) {
-      alert("Image upload failed");
-      return formData.image_url || "";
+      console.error("Crop image upload error:", uploadError);
+      throw new Error(uploadError.message || "Crop image upload failed");
     }
 
-    const { data } = supabase.storage
+    const { data: publicUrlData } = supabase.storage
       .from("crop-images")
       .getPublicUrl(filePath);
 
-    return data.publicUrl;
+    const publicUrl = publicUrlData?.publicUrl || null;
+
+    if (!publicUrl) {
+      throw new Error("Could not generate crop image URL");
+    }
+
+    return publicUrl;
   };
 
   const handleStepChange = (index, field, value) => {
@@ -247,121 +270,146 @@ const CropsPage = () => {
 
     setSubmitting(true);
 
-    let finalImageUrl = formData.image_url || "";
-    if (imageFile) {
-      finalImageUrl = await uploadImage();
-    }
+    try {
+      let finalImageUrl = formData.image_url || null;
 
-    if (editingCrop) {
-      const { error: cropUpdateError } = await supabase
-        .from("crops")
-        .update({
-          crop_name: formData.crop_name,
-          description: formData.description,
-          planting_time: formData.planting_time,
-          spacing: formData.spacing,
-          watering: formData.watering,
-          image_url: finalImageUrl,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", editingCrop.id);
-
-      if (cropUpdateError) {
-        alert("Failed to update crop");
-        setSubmitting(false);
-        return;
+      if (imageFile) {
+        finalImageUrl = await uploadImage();
       }
 
-      await supabase.from("crop_growing_steps").delete().eq("crop_id", editingCrop.id);
-      await supabase.from("crop_diseases").delete().eq("crop_id", editingCrop.id);
-
-      const validSteps = steps.filter(
-        (step) => step.step_title.trim() && step.step_description.trim()
-      );
-
-      if (validSteps.length > 0) {
-        await supabase.from("crop_growing_steps").insert(
-          validSteps.map((step) => ({
-            crop_id: editingCrop.id,
-            step_title: step.step_title,
-            step_description: step.step_description,
-            step_icon: step.step_icon,
-          }))
-        );
-      }
-
-      const validDiseases = diseases.filter(
-        (disease) => disease.disease_name.trim()
-      );
-
-      if (validDiseases.length > 0) {
-        await supabase.from("crop_diseases").insert(
-          validDiseases.map((disease) => ({
-            crop_id: editingCrop.id,
-            disease_name: disease.disease_name,
-            severity: disease.severity,
-            symptoms: disease.symptoms,
-            treatment: disease.treatment,
-          }))
-        );
-      }
-    } else {
-      const { data: createdCrop, error: cropInsertError } = await supabase
-        .from("crops")
-        .insert([
-          {
-            crop_name: formData.crop_name,
-            description: formData.description,
-            planting_time: formData.planting_time,
-            spacing: formData.spacing,
-            watering: formData.watering,
+      if (editingCrop) {
+        const { error: cropUpdateError } = await supabase
+          .from("crops")
+          .update({
+            crop_name: formData.crop_name.trim(),
+            description: formData.description.trim(),
+            planting_time: formData.planting_time.trim(),
+            spacing: formData.spacing.trim(),
+            watering: formData.watering.trim(),
             image_url: finalImageUrl,
-          },
-        ])
-        .select()
-        .single();
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", editingCrop.id);
 
-      if (cropInsertError || !createdCrop) {
-        alert("Failed to add crop");
-        setSubmitting(false);
-        return;
-      }
+        if (cropUpdateError) {
+          console.error("Update crop error:", cropUpdateError);
+          throw new Error(cropUpdateError.message || "Failed to update crop");
+        }
 
-      const validSteps = steps.filter(
-        (step) => step.step_title.trim() && step.step_description.trim()
-      );
+        await supabase.from("crop_growing_steps").delete().eq("crop_id", editingCrop.id);
+        await supabase.from("crop_diseases").delete().eq("crop_id", editingCrop.id);
 
-      if (validSteps.length > 0) {
-        await supabase.from("crop_growing_steps").insert(
-          validSteps.map((step) => ({
-            crop_id: createdCrop.id,
-            step_title: step.step_title,
-            step_description: step.step_description,
-            step_icon: step.step_icon,
-          }))
+        const validSteps = steps.filter(
+          (step) => step.step_title.trim() && step.step_description.trim()
         );
-      }
 
-      const validDiseases = diseases.filter(
-        (disease) => disease.disease_name.trim()
-      );
+        if (validSteps.length > 0) {
+          const { error: stepError } = await supabase.from("crop_growing_steps").insert(
+            validSteps.map((step) => ({
+              crop_id: editingCrop.id,
+              step_title: step.step_title.trim(),
+              step_description: step.step_description.trim(),
+              step_icon: "",
+            }))
+          );
 
-      if (validDiseases.length > 0) {
-        await supabase.from("crop_diseases").insert(
-          validDiseases.map((disease) => ({
-            crop_id: createdCrop.id,
-            disease_name: disease.disease_name,
-            severity: disease.severity,
-            symptoms: disease.symptoms,
-            treatment: disease.treatment,
-          }))
+          if (stepError) {
+            console.error("Insert steps error:", stepError);
+            throw new Error(stepError.message || "Failed to save growing steps");
+          }
+        }
+
+        const validDiseases = diseases.filter(
+          (disease) => disease.disease_name.trim()
         );
+
+        if (validDiseases.length > 0) {
+          const { error: diseaseError } = await supabase.from("crop_diseases").insert(
+            validDiseases.map((disease) => ({
+              crop_id: editingCrop.id,
+              disease_name: disease.disease_name.trim(),
+              severity: disease.severity,
+              symptoms: disease.symptoms.trim(),
+              treatment: disease.treatment.trim(),
+            }))
+          );
+
+          if (diseaseError) {
+            console.error("Insert crop diseases error:", diseaseError);
+            throw new Error(diseaseError.message || "Failed to save diseases");
+          }
+        }
+      } else {
+        const { data: createdCrop, error: cropInsertError } = await supabase
+          .from("crops")
+          .insert([
+            {
+              crop_name: formData.crop_name.trim(),
+              description: formData.description.trim(),
+              planting_time: formData.planting_time.trim(),
+              spacing: formData.spacing.trim(),
+              watering: formData.watering.trim(),
+              image_url: finalImageUrl,
+            },
+          ])
+          .select()
+          .single();
+
+        if (cropInsertError || !createdCrop) {
+          console.error("Insert crop error:", cropInsertError);
+          throw new Error(cropInsertError?.message || "Failed to add crop");
+        }
+
+        const validSteps = steps.filter(
+          (step) => step.step_title.trim() && step.step_description.trim()
+        );
+
+        if (validSteps.length > 0) {
+          const { error: stepError } = await supabase.from("crop_growing_steps").insert(
+            validSteps.map((step) => ({
+              crop_id: createdCrop.id,
+              step_title: step.step_title.trim(),
+              step_description: step.step_description.trim(),
+              step_icon: "",
+            }))
+          );
+
+          if (stepError) {
+            console.error("Insert steps error:", stepError);
+            throw new Error(stepError.message || "Failed to save growing steps");
+          }
+        }
+
+        const validDiseases = diseases.filter(
+          (disease) => disease.disease_name.trim()
+        );
+
+        if (validDiseases.length > 0) {
+          const { error: diseaseError } = await supabase.from("crop_diseases").insert(
+            validDiseases.map((disease) => ({
+              crop_id: createdCrop.id,
+              disease_name: disease.disease_name.trim(),
+              severity: disease.severity,
+              symptoms: disease.symptoms.trim(),
+              treatment: disease.treatment.trim(),
+            }))
+          );
+
+          if (diseaseError) {
+            console.error("Insert crop diseases error:", diseaseError);
+            throw new Error(diseaseError.message || "Failed to save diseases");
+          }
+        }
       }
+
+      closeModal();
+      fetchCrops();
+    } catch (err) {
+      console.error(err);
+      alert(err.message || "Something went wrong while saving crop");
+    } finally {
+      setSubmitting(false);
     }
-
-    setSubmitting(false);
-    closeModal();
-    fetchCrops();
   };
 
   const deleteCrop = async (id) => {
@@ -373,6 +421,7 @@ const CropsPage = () => {
     const { error } = await supabase.from("crops").delete().eq("id", id);
 
     if (error) {
+      console.error("Delete crop error:", error);
       alert("Failed to delete crop");
     } else {
       fetchCrops();
@@ -613,17 +662,7 @@ const CropsPage = () => {
                       </div>
 
                       <div className="news-form-grid">
-                        <div className="form-group">
-                          <label>Step Icon</label>
-                          <input
-                            type="text"
-                            placeholder="e.g. 🌱"
-                            value={step.step_icon}
-                            onChange={(e) =>
-                              handleStepChange(index, "step_icon", e.target.value)
-                            }
-                          />
-                        </div>
+                        
 
                         <div className="form-group">
                           <label>Step Title</label>

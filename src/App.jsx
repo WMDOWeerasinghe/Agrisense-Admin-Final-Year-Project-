@@ -8,6 +8,7 @@ import DiseasesPage from "./pages/DiseasesPage";
 import ContactsPage from "./pages/ContactsPage";
 import UsersPage from "./pages/UsersPage";
 
+
 function App() {
   return (
     <BrowserRouter>
@@ -64,12 +65,14 @@ function App() {
           element={
             <ProtectedRoute>
               <UsersPage />
-            </ProtectedRoute>
+            </ProtectedRoute>  
           }
         />
+
+      
       </Routes>
     </BrowserRouter>
   );
 }
 
-export default App;
+export default App; 
