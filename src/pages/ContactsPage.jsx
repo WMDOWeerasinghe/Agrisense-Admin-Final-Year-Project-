@@ -1,13 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 import Layout from "../components/Layout";
 import { supabase } from "../lib/supabase";
-import { FiEdit2, FiPlus, FiSearch, FiTrash2, FiX } from "react-icons/fi";
+import { FiEdit2, FiPlus, FiSearch, FiTrash2, FiX, FiChevronDown, FiChevronRight } from "react-icons/fi";
 
 const initialForm = {
-  office_name: "",
+  // English (Main)
+  office_name_en: "",
+  type_en: "Agriculture Office",
+  // Shared
   phone: "",
   district: "",
-  type: "Agriculture Office",
+  // Sinhala
+  office_name_si: "",
+  type_si: "කෘෂිකර්ම කාර්යාලය",
+  // Tamil
+  office_name_ta: "",
+  type_ta: "விவசாய அலுவலகம்",
 };
 
 const ContactsPage = () => {
@@ -22,6 +30,7 @@ const ContactsPage = () => {
   const [districtFilter, setDistrictFilter] = useState("all");
 
   const [formData, setFormData] = useState(initialForm);
+  const [openSection, setOpenSection] = useState("en");
 
   const fetchContacts = async () => {
     setLoading(true);
@@ -53,11 +62,14 @@ const ContactsPage = () => {
 
   const filteredContacts = useMemo(() => {
     return contacts.filter((item) => {
+      const q = searchTerm.toLowerCase();
       const matchesSearch =
-        item.office_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.phone?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.district?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.type?.toLowerCase().includes(searchTerm.toLowerCase());
+        item.office_name_en?.toLowerCase().includes(q) ||
+        item.office_name?.toLowerCase().includes(q) ||
+        item.phone?.toLowerCase().includes(q) ||
+        item.district?.toLowerCase().includes(q) ||
+        item.type_en?.toLowerCase().includes(q) ||
+        item.type?.toLowerCase().includes(q);
 
       const matchesDistrict =
         districtFilter === "all" ? true : item.district === districtFilter;
@@ -69,6 +81,7 @@ const ContactsPage = () => {
   const resetForm = () => {
     setFormData(initialForm);
     setEditingContact(null);
+    setOpenSection("en");
   };
 
   const openAddModal = () => {
@@ -79,10 +92,16 @@ const ContactsPage = () => {
   const openEditModal = (item) => {
     setEditingContact(item);
     setFormData({
-      office_name: item.office_name || "",
+      office_name_en: item.office_name_en || item.office_name || "",
+      type_en: item.type_en || item.type || "Agriculture Office",
       phone: item.phone || "",
       district: item.district || "",
-      type: item.type || "Agriculture Office",
+      
+      office_name_si: item.office_name_si || "",
+      type_si: item.type_si || "කෘෂිකර්ම කාර්යාලය",
+      
+      office_name_ta: item.office_name_ta || "",
+      type_ta: item.type_ta || "விவசாய அலுவலகம்",
     });
     setShowForm(true);
   };
@@ -103,8 +122,8 @@ const ContactsPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!formData.office_name.trim()) {
-      alert("Office name is required");
+    if (!formData.office_name_en.trim()) {
+      alert("English office name is required");
       return;
     }
 
@@ -115,14 +134,25 @@ const ContactsPage = () => {
 
     setSubmitting(true);
 
+    const payload = {
+      office_name_en: formData.office_name_en,
+      type_en: formData.type_en,
+      phone: formData.phone,
+      district: formData.district,
+      office_name_si: formData.office_name_si,
+      type_si: formData.type_si,
+      office_name_ta: formData.office_name_ta,
+      type_ta: formData.type_ta,
+      // Backward compatibility
+      office_name: formData.office_name_en,
+      type: formData.type_en,
+    };
+
     if (editingContact) {
       const { error } = await supabase
         .from("contacts")
         .update({
-          office_name: formData.office_name,
-          phone: formData.phone,
-          district: formData.district,
-          type: formData.type,
+          ...payload,
           updated_at: new Date().toISOString(),
         })
         .eq("id", editingContact.id);
@@ -134,14 +164,7 @@ const ContactsPage = () => {
         fetchContacts();
       }
     } else {
-      const { error } = await supabase.from("contacts").insert([
-        {
-          office_name: formData.office_name,
-          phone: formData.phone,
-          district: formData.district,
-          type: formData.type,
-        },
-      ]);
+      const { error } = await supabase.from("contacts").insert([payload]);
 
       if (error) {
         alert("Failed to add contact");
@@ -169,10 +192,32 @@ const ContactsPage = () => {
     }
   };
 
+  const renderSection = (langCode, title, content) => {
+    const isOpen = openSection === langCode;
+
+    return (
+      <div style={{ marginBottom: '16px', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden' }}>
+        <div 
+          style={{ padding: '16px 20px', background: isOpen ? '#f0fdf4' : '#f9fafb', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', borderBottom: isOpen ? '1px solid #e5e7eb' : 'none' }}
+          onClick={() => setOpenSection(isOpen ? null : langCode)}
+        >
+          <h4 style={{ margin: 0, color: isOpen ? '#16a34a' : '#374151', fontSize: '16px', fontWeight: '600' }}>{title}</h4>
+          {isOpen ? <FiChevronDown size={20} color="#16a34a" /> : <FiChevronRight size={20} color="#6b7280" />}
+        </div>
+        
+        {isOpen && (
+          <div style={{ padding: '24px', background: '#fff' }}>
+            {content}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <Layout
       title="Contacts Management"
-      subtitle="Manage agriculture offices, support hotlines and important contact records."
+      subtitle="Manage agriculture offices, support hotlines and important contact records in multiple languages."
     >
       <div className="page-toolbar">
         <div className="page-toolbar-left">
@@ -193,14 +238,14 @@ const ContactsPage = () => {
           >
             <option value="all">All Districts</option>
             {districtOptions.map((district) => (
-              <option key={district} value={district}>
+               <option key={district} value={district}>
                 {district}
               </option>
             ))}
           </select>
         </div>
 
-        <button className="primary-btn" onClick={openAddModal}>
+        <button className="add-btn" style={{ border: 'none', padding: '10px 20px', cursor: 'pointer', fontWeight: 'bold' }} onClick={openAddModal}>
           Add Contact
         </button>
       </div>
@@ -216,66 +261,60 @@ const ContactsPage = () => {
         ) : filteredContacts.length === 0 ? (
           <div className="empty-state">No contact records found.</div>
         ) : (
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Office Name</th>
-                  <th>Phone Number</th>
-                  <th>District</th>
-                  <th>Type</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+          <div className="contacts-list" style={{ marginTop: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1.2fr 150px', gap: '16px', padding: '12px 20px', background: '#f9fafb', borderBottom: '1px solid #e5e7eb', fontSize: '12px', fontWeight: 'bold', color: '#6b7280' }}>
+              <div>Office Name (EN/SI/TA)</div>
+              <div>Phone Number</div>
+              <div>District</div>
+              <div style={{ textAlign: 'center' }}>Type (EN)</div>
+              <div style={{ textAlign: 'center' }}>Actions</div>
+            </div>
 
-              <tbody>
-                {filteredContacts.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <div className="news-title-cell">
-                        <strong>{item.office_name}</strong>
-                      </div>
-                    </td>
+            {filteredContacts.map((item) => (
+              <div key={item.id} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1.2fr 150px', gap: '16px', padding: '16px 20px', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <strong style={{ fontSize: '14px', color: '#111827' }}>{item.office_name_en || item.office_name || "-"}</strong>
+                  <div style={{ fontSize: '13px', color: '#4b5563' }}>{item.office_name_si || "-"}</div>
+                  <div style={{ fontSize: '13px', color: '#4b5563' }}>{item.office_name_ta || "-"}</div>
+                </div>
 
-                    <td>{item.phone || "-"}</td>
-                    <td>{item.district || "-"}</td>
+                <div style={{ fontSize: '14px', color: '#374151', fontWeight: '500' }}>
+                  {item.phone || "-"}
+                </div>
 
-                    <td>
-                      <span className="contact-type-badge">
-                        {item.type || "-"}
-                      </span>
-                    </td>
+                <div style={{ fontSize: '14px', color: '#374151', fontWeight: '500' }}>
+                  {item.district || "-"}
+                </div>
 
-                    <td>
-                      <div className="action-buttons">
-                        <button
-                          className="table-icon-btn"
-                          onClick={() => openEditModal(item)}
-                          title="Edit"
-                        >
-                          <FiEdit2 />
-                        </button>
+                <div style={{ textAlign: 'center' }}>
+                  <span style={{ background: '#e6f7ee', color: '#16a34a', padding: '6px 12px', borderRadius: '20px', fontWeight: '600', fontSize: '12px' }}>
+                    {item.type_en || item.type || "-"}
+                  </span>
+                </div>
 
-                        <button
-                          className="table-icon-btn delete"
-                          onClick={() => deleteContact(item.id)}
-                          title="Delete"
-                        >
-                          <FiTrash2 />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
+                  <button 
+                    onClick={() => openEditModal(item)}
+                    className="icon-btn-v2 edit"
+                    title="Edit">
+                    <FiEdit2 size={15} />
+                  </button>
+                  <button 
+                    onClick={() => deleteContact(item.id)}
+                    className="icon-btn-v2 delete"
+                    title="Delete">
+                    <FiTrash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
 
       {showForm && (
-        <div className="modal-overlay">
-          <div className="modal-card large">
+        <div className="modal-overlay" style={{ overflowY: 'auto', padding: '40px 24px' }}>
+          <div className="modal-card" style={{ maxWidth: '600px', margin: 'auto' }}>
             <div className="modal-header">
               <h3>{editingContact ? "Edit Contact" : "Add Contact"}</h3>
               <button className="modal-close-btn" onClick={closeModal}>
@@ -283,70 +322,65 @@ const ContactsPage = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="news-form-grid contact-form">
-              <div className="form-group">
-                <label>Office Name</label>
-                <input
-                  type="text"
-                  name="office_name"
-                  placeholder="Enter office name"
-                  value={formData.office_name}
-                  onChange={handleChange}
-                />
-              </div>
+            <form onSubmit={handleSubmit} style={{ padding: '24px' }}>
+              
+              {renderSection("en", "ENGLISH (MAIN SECTION)", (
+                <div className="news-form-grid contact-form">
+                  <div className="form-group full-width">
+                    <label>Office Name (EN)</label>
+                    <input type="text" name="office_name_en" placeholder="Enter office name" value={formData.office_name_en} onChange={handleChange} />
+                  </div>
+                  <div className="form-group">
+                    <label>Phone Number</label>
+                    <input type="text" name="phone" placeholder="Enter phone number" value={formData.phone} onChange={handleChange} />
+                  </div>
+                  <div className="form-group">
+                    <label>District</label>
+                    <input type="text" name="district" placeholder="Enter district" value={formData.district} onChange={handleChange} />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Contact Type (EN)</label>
+                    <select name="type_en" value={formData.type_en} onChange={handleChange}>
+                      <option value="Agriculture Office">Agriculture Office</option>
+                      <option value="Weather Hotline">Weather Hotline</option>
+                      <option value="Fertilizer Support">Fertilizer Support</option>
+                      <option value="Emergency">Emergency</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </div>
+              ))}
 
-              <div className="form-group">
-                <label>Phone Number</label>
-                <input
-                  type="text"
-                  name="phone"
-                  placeholder="Enter phone number"
-                  value={formData.phone}
-                  onChange={handleChange}
-                />
-              </div>
+              {renderSection("si", "SINHALA (TRANSLATION SECTION)", (
+                <div className="news-form-grid contact-form">
+                  <div className="form-group full-width">
+                    <label>Office Name (SI)</label>
+                    <input type="text" name="office_name_si" placeholder="කාර්යාලයේ නම" value={formData.office_name_si} onChange={handleChange} />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Contact Type (SI)</label>
+                    <input type="text" name="type_si" placeholder="සම්බන්ධතා වර්ගය" value={formData.type_si} onChange={handleChange} />
+                  </div>
+                </div>
+              ))}
 
-              <div className="form-group">
-                <label>District</label>
-                <input
-                  type="text"
-                  name="district"
-                  placeholder="Enter district"
-                  value={formData.district}
-                  onChange={handleChange}
-                />
-              </div>
+              {renderSection("ta", "TAMIL (TRANSLATION SECTION)", (
+                <div className="news-form-grid contact-form">
+                  <div className="form-group full-width">
+                    <label>Office Name (TA)</label>
+                    <input type="text" name="office_name_ta" placeholder="அலுவலகத்தின் பெயர்" value={formData.office_name_ta} onChange={handleChange} />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Contact Type (TA)</label>
+                    <input type="text" name="type_ta" placeholder="தொடர்பு வகை" value={formData.type_ta} onChange={handleChange} />
+                  </div>
+                </div>
+              ))}
 
-              <div className="form-group">
-                <label>Contact Type</label>
-                <select
-                  name="type"
-                  value={formData.type}
-                  onChange={handleChange}
-                >
-                  <option value="Agriculture Office">Agriculture Office</option>
-                  <option value="Weather Hotline">Weather Hotline</option>
-                  <option value="Fertilizer Support">Fertilizer Support</option>
-                  <option value="Emergency">Emergency</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-
-              <div className="modal-footer full-width">
-                <button
-                  type="button"
-                  className="secondary-btn"
-                  onClick={closeModal}
-                >
-                  Cancel
-                </button>
-
+              <div className="modal-footer full-width" style={{ marginTop: '24px', paddingTop: '24px', borderTop: '1px solid #e5e7eb' }}>
+                <button type="button" className="secondary-btn" onClick={closeModal}>Cancel</button>
                 <button type="submit" className="primary-btn" disabled={submitting}>
-                  {submitting
-                    ? "Saving..."
-                    : editingContact
-                    ? "Update Contact"
-                    : "Save Contact"}
+                  {submitting ? "Saving..." : editingContact ? "Update Contact" : "Save Contact"}
                 </button>
               </div>
             </form>

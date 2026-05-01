@@ -8,13 +8,19 @@ import {
   FiTrash2,
   FiUpload,
   FiX,
+  FiEye,
+  FiCheckCircle
 } from "react-icons/fi";
 import { MdOutlinePublishedWithChanges } from "react-icons/md";
 
 const initialForm = {
-  title: "",
+  title_en: "",
+  title_si: "",
+  title_ta: "",
+  content_en: "",
+  content_si: "",
+  content_ta: "",
   category: "",
-  content: "",
   status: "draft",
   image_url: null,
 };
@@ -33,6 +39,7 @@ const NewsPage = () => {
   const [formData, setFormData] = useState(initialForm);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
+  const [activeLangs, setActiveLangs] = useState({});
 
   const fetchNews = async () => {
     setLoading(true);
@@ -84,9 +91,13 @@ const NewsPage = () => {
   const openEditModal = (item) => {
     setEditingNews(item);
     setFormData({
-      title: item.title || "",
+      title_en: item.title_en || "",
+      title_si: item.title_si || "",
+      title_ta: item.title_ta || "",
+      content_en: item.content_en || "",
+      content_si: item.content_si || "",
+      content_ta: item.content_ta || "",
       category: item.category || "",
-      content: item.content || "",
       status: item.status || "draft",
       image_url: item.image_url || null,
     });
@@ -170,11 +181,10 @@ const NewsPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!formData.title.trim()) {
-      alert("Title is required");
+    if (!formData.title_en.trim()) {
+      alert("English title is required");
       return;
     }
-
     setSubmitting(true);
 
     try {
@@ -185,9 +195,13 @@ const NewsPage = () => {
       }
 
       const payload = {
-        title: formData.title.trim(),
-        category: formData.category.trim(),
-        content: formData.content.trim(),
+        title_en: formData.title_en,
+        title_si: formData.title_si,
+        title_ta: formData.title_ta,
+        content_en: formData.content_en,
+        content_si: formData.content_si,
+        content_ta: formData.content_ta,
+        category: formData.category,
         status: formData.status,
         image_url: finalImageUrl,
       };
@@ -288,6 +302,7 @@ const NewsPage = () => {
             <input
               type="text"
               placeholder="Search by title or category..."
+              className="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -304,7 +319,7 @@ const NewsPage = () => {
           </select>
         </div>
 
-        <button className="primary-btn" onClick={openAddModal}>
+        <button className="add-btn" style={{ border: 'none', padding: '10px 20px', cursor: 'pointer', fontWeight: 'bold' }} onClick={openAddModal}>
           Add News
         </button>
       </div>
@@ -320,106 +335,89 @@ const NewsPage = () => {
         ) : filteredNews.length === 0 ? (
           <div className="empty-state">No news records found.</div>
         ) : (
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Image</th>
-                  <th>Title</th>
-                  <th>Category</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+          <div className="news-list" style={{ marginTop: '16px' }}>
+            {/* Grid Header */}
+            <div className="news-grid-row" style={{ padding: '0 20px 12px 20px', fontSize: '13px', fontWeight: 'bold', color: '#6b7280' }}>
+              <div></div> {/* Empty space for left content */}
+              <div style={{ textAlign: 'center' }}>Category</div>
+              <div style={{ textAlign: 'center' }}>Status</div>
+              <div style={{ textAlign: 'center' }}>Created</div>
+              <div style={{ textAlign: 'center' }}>Actions</div>
+            </div>
 
-              <tbody>
-                {filteredNews.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      {item.image_url ? (
-                        <img
-                          src={item.image_url}
-                          alt={item.title}
-                          className="news-thumb"
-                        />
-                      ) : (
-                        <div className="news-thumb placeholder">
-                          <FiImage />
-                        </div>
-                      )}
-                    </td>
+            {filteredNews.map((item) => {
+              const currentLang = activeLangs[item.id] || 'en';
+              const displayTitle = currentLang === 'si' ? item.title_si : currentLang === 'ta' ? item.title_ta : item.title_en;
+              const displayContent = currentLang === 'si' ? item.content_si : currentLang === 'ta' ? item.content_ta : item.content_en;
 
-                    <td>
-                      <div className="news-title-cell">
-                        <strong>{item.title}</strong>
-                        <p>
-                          {item.content
-                            ? item.content.slice(0, 70)
-                            : "No content"}
-                        </p>
-                      </div>
-                    </td>
-
-                    <td>{item.category || "-"}</td>
-
-                    <td>
-                      <span
-                        className={`status-badge ${
-                          item.status === "published" ? "published" : "draft"
-                        }`}
-                      >
-                        {item.status}
+              return (
+              <div key={item.id} className="news-card-v2 news-grid-row">
+                {/* Left Side: Image + Details */}
+                <div style={{ display: 'flex', gap: '16px', minWidth: 0 }}>
+                  {item.image_url ? (
+                    <img src={item.image_url} alt={item.title_en} className="news-img-v2" />
+                  ) : (
+                    <div className="news-img-v2" style={{ background: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <FiImage size={24} color="#9ca3af" />
+                    </div>
+                  )}
+                  
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, justifyContent: 'center' }}>
+                    <div style={{ fontWeight: 'bold', fontSize: '15px', color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {currentLang.toUpperCase()}: {displayTitle || "(No translation available)"}
+                    </div>
+                    
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <span 
+                        onClick={() => setActiveLangs(prev => ({...prev, [item.id]: 'en'}))}
+                        style={{ cursor: 'pointer', fontSize: '11px', background: currentLang === 'en' ? '#e6f7ee' : '#f3f4f6', color: currentLang === 'en' ? '#16a34a' : '#9ca3af', padding: '3px 8px', borderRadius: '12px', fontWeight: 'bold', transition: '0.2s' }}>
+                        EN
                       </span>
-                    </td>
+                      <span 
+                        onClick={() => setActiveLangs(prev => ({...prev, [item.id]: 'si'}))}
+                        style={{ cursor: 'pointer', fontSize: '11px', background: currentLang === 'si' ? '#e6f7ee' : '#f3f4f6', color: currentLang === 'si' ? '#16a34a' : '#9ca3af', padding: '3px 8px', borderRadius: '12px', fontWeight: 'bold', transition: '0.2s' }}>
+                        SI
+                      </span>
+                      <span 
+                        onClick={() => setActiveLangs(prev => ({...prev, [item.id]: 'ta'}))}
+                        style={{ cursor: 'pointer', fontSize: '11px', background: currentLang === 'ta' ? '#e6f7ee' : '#f3f4f6', color: currentLang === 'ta' ? '#16a34a' : '#9ca3af', padding: '3px 8px', borderRadius: '12px', fontWeight: 'bold', transition: '0.2s' }}>
+                        TA
+                      </span>
+                    </div>
 
-                    <td>
-                      {item.created_at
-                        ? new Date(item.created_at).toLocaleDateString()
-                        : "-"}
-                    </td>
+                    <div style={{ fontSize: '13px', color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {displayContent || "-"}
+                    </div>
+                  </div>
+                </div>
 
-                    <td>
-                      <div className="action-buttons">
-                        <button
-                          className="table-icon-btn"
-                          onClick={() => openEditModal(item)}
-                          title="Edit"
-                        >
-                          <FiEdit2 />
-                        </button>
+                {/* Columns */}
+                <div style={{ textAlign: 'center', fontSize: '14px', color: '#374151', fontWeight: '500' }}>
+                  {item.category || "-"}
+                </div>
 
-                        {item.status === "draft" ? (
-                          <button
-                            className="table-icon-btn publish"
-                            onClick={() => publishNews(item.id)}
-                            title="Publish"
-                          >
-                            <MdOutlinePublishedWithChanges />
-                          </button>
-                        ) : (
-                          <button
-                            className="table-icon-btn unpublish"
-                            onClick={() => unpublishNews(item.id)}
-                            title="Unpublish"
-                          >
-                            <FiX />
-                          </button>
-                        )}
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  <span className={`status-pill ${item.status === 'published' ? 'published' : 'draft'}`}>
+                    {item.status === 'published' ? <FiCheckCircle size={14} /> : null}
+                    {item.status}
+                  </span>
+                </div>
 
-                        <button
-                          className="table-icon-btn delete"
-                          onClick={() => deleteNews(item.id)}
-                          title="Delete"
-                        >
-                          <FiTrash2 />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                <div style={{ textAlign: 'center', fontSize: '13px', color: '#374151', fontWeight: '500' }}>
+                  {item.created_at ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : "-"}
+                </div>
+
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
+                  <button className="icon-btn-v2 edit" onClick={() => openEditModal(item)} title="Edit"><FiEdit2 size={15} /></button>
+                  {item.status === "draft" ? (
+                    <button className="icon-btn-v2 view" onClick={() => publishNews(item.id)} title="Publish"><FiEye size={15} /></button>
+                  ) : (
+                    <button className="icon-btn-v2 view" onClick={() => unpublishNews(item.id)} title="Unpublish"><FiEye size={15} /></button>
+                  )}
+                  <button className="icon-btn-v2 delete" onClick={() => deleteNews(item.id)} title="Delete"><FiTrash2 size={15} /></button>
+                </div>
+              </div>
+            )})}
           </div>
         )}
       </div>
@@ -436,25 +434,21 @@ const NewsPage = () => {
 
             <form onSubmit={handleSubmit} className="news-form-grid">
               <div className="form-group full-width">
-                <label>Title</label>
-                <input
-                  type="text"
-                  name="title"
-                  placeholder="Enter news title"
-                  value={formData.title}
-                  onChange={handleChange}
-                />
               </div>
 
               <div className="form-group">
                 <label>Category</label>
-                <input
-                  type="text"
+                <select
                   name="category"
-                  placeholder="e.g. Weather, Guide, Alert"
                   value={formData.category}
                   onChange={handleChange}
-                />
+                >
+                  <option value="">Select Category</option>
+                  <option value="agriculture">Agriculture</option>
+                  <option value="weather">Weather</option>
+                  <option value="market">Market</option>
+                  <option value="advisory">Advisory</option>
+                </select>
               </div>
 
               <div className="form-group">
@@ -469,13 +463,65 @@ const NewsPage = () => {
                 </select>
               </div>
 
+              {/* ----------- ENGLISH ----------- */}
               <div className="form-group full-width">
-                <label>Content</label>
+                <label>Title (English)</label>
+                <input
+                  type="text"
+                  name="title_en"
+                  value={formData.title_en}
+                  onChange={handleChange}
+                />
+              </div>
+
+              <div className="form-group full-width">
+                <label>Content (English)</label>
                 <textarea
-                  name="content"
-                  rows="6"
-                  placeholder="Write the full news content..."
-                  value={formData.content}
+                  name="content_en"
+                  rows="4"
+                  value={formData.content_en}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* ----------- SINHALA ----------- */}
+              <div className="form-group full-width">
+                <label>Title (Sinhala)</label>
+                <input
+                  type="text"
+                  name="title_si"
+                  value={formData.title_si}
+                  onChange={handleChange}
+                />
+              </div>
+
+              <div className="form-group full-width">
+                <label>Content (Sinhala)</label>
+                <textarea
+                  name="content_si"
+                  rows="4"
+                  value={formData.content_si}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* ----------- TAMIL ----------- */}
+              <div className="form-group full-width">
+                <label>Title (Tamil)</label>
+                <input
+                  type="text"
+                  name="title_ta"
+                  value={formData.title_ta}
+                  onChange={handleChange}
+                />
+              </div>
+
+              <div className="form-group full-width">
+                <label>Content (Tamil)</label>
+                <textarea
+                  name="content_ta"
+                  rows="4"
+                  value={formData.content_ta}
                   onChange={handleChange}
                 />
               </div>
@@ -522,8 +568,8 @@ const NewsPage = () => {
                   {submitting
                     ? "Saving..."
                     : editingNews
-                    ? "Update News"
-                    : "Save News"}
+                      ? "Update News"
+                      : "Save News"}
                 </button>
               </div>
             </form>

@@ -3,10 +3,11 @@ import { GoHome } from "react-icons/go";
 import { HiOutlineNewspaper } from "react-icons/hi2";
 import { PiLeafLight } from "react-icons/pi";
 import { MdOutlineSick } from "react-icons/md";
-import { FiPhoneCall, FiUsers, FiLogOut } from "react-icons/fi";
+import { FiPhoneCall, FiUsers, FiLogOut, FiList } from "react-icons/fi";
 import { GiWheat } from "react-icons/gi";
 import { supabase } from "../lib/supabase";
 import { BsStars } from "react-icons/bs";
+import logoImg from "../assets/logo.png";
 
 const Sidebar = () => {
   const navigate = useNavigate();
@@ -15,11 +16,10 @@ const Sidebar = () => {
     { name: "Dashboard", path: "/", icon: <GoHome /> },
     { name: "News", path: "/news", icon: <HiOutlineNewspaper /> },
     { name: "Crops", path: "/crops", icon: <PiLeafLight /> },
-    { name: "Recommendations", path: "/crop-recommendations", icon: <BsStars /> },
+    { name: "Growing Steps", path: "/growing-steps", icon: <FiList /> },
     { name: "Diseases", path: "/diseases", icon: <MdOutlineSick /> },
     { name: "Contacts", path: "/contacts", icon: <FiPhoneCall /> },
     { name: "Users", path: "/users", icon: <FiUsers /> },
-    
   ];
 
   const handleLogout = async () => {
@@ -30,12 +30,10 @@ const Sidebar = () => {
   return (
     <aside className="sidebar">
       <div className="sidebar-top">
-        <div className="sidebar-brand">
-          <div className="brand-icon">
-            <GiWheat />
-          </div>
+        <div className="sidebar-brand" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <img src={logoImg} alt="AgriSense Logo" style={{ width: '45px', height: '45px', objectFit: 'cover', borderRadius: '50%', background: '#fff', padding: '2px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }} />
           <div>
-            <h2>Agrisense</h2>
+            <h2>AgriSense</h2>
             <p>Admin Panel</p>
           </div>
         </div>

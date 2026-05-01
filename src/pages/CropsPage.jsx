@@ -9,29 +9,19 @@ import {
   FiTrash2,
   FiUpload,
   FiX,
+  FiChevronDown,
+  FiChevronRight
 } from "react-icons/fi";
 
 const initialCropForm = {
-  crop_name: "",
-  description: "",
-  planting_time: "",
-  spacing: "",
-  watering: "",
+  crop_name_en: "", description_en: "", planting_time_en: "", spacing_en: "", watering_en: "",
+  crop_name_si: "", description_si: "", planting_time_si: "", spacing_si: "", watering_si: "",
+  crop_name_ta: "", description_ta: "", planting_time_ta: "", spacing_ta: "", watering_ta: "",
   image_url: null,
 };
 
-const initialStep = {
-  step_icon: "",
-  step_title: "",
-  step_description: "",
-};
-
-const initialDisease = {
-  disease_name: "",
-  severity: "Medium",
-  symptoms: "",
-  treatment: "",
-};
+const initialStep = { step_title: "", step_description: "" };
+const initialDisease = { disease_name: "", severity: "Medium", symptoms: "", treatment: "" };
 
 const CropsPage = () => {
   const [crops, setCrops] = useState([]);
@@ -40,19 +30,28 @@ const CropsPage = () => {
 
   const [showForm, setShowForm] = useState(false);
   const [editingCrop, setEditingCrop] = useState(null);
-
   const [searchTerm, setSearchTerm] = useState("");
 
   const [formData, setFormData] = useState(initialCropForm);
-  const [steps, setSteps] = useState([{ ...initialStep }]);
-  const [diseases, setDiseases] = useState([{ ...initialDisease }]);
+  
+  // Steps by language
+  const [stepsEn, setStepsEn] = useState([{ ...initialStep }]);
+  const [stepsSi, setStepsSi] = useState([{ ...initialStep }]);
+  const [stepsTa, setStepsTa] = useState([{ ...initialStep }]);
+
+  // Diseases by language
+  const [diseasesEn, setDiseasesEn] = useState([{ ...initialDisease }]);
+  const [diseasesSi, setDiseasesSi] = useState([{ ...initialDisease }]);
+  const [diseasesTa, setDiseasesTa] = useState([{ ...initialDisease }]);
 
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
 
+  // Accordion state
+  const [openSection, setOpenSection] = useState("en"); // "en", "si", "ta"
+
   const fetchCrops = async () => {
     setLoading(true);
-
     const { data: cropRows, error: cropError } = await supabase
       .from("crops")
       .select("*")
@@ -60,29 +59,17 @@ const CropsPage = () => {
 
     if (cropError) {
       console.error("Fetch crops error:", cropError);
-      alert("Failed to load crops");
       setLoading(false);
       return;
     }
 
-    const cropIds = (cropRows || []).map((crop) => crop.id);
-
+    const cropIds = (cropRows || []).map((c) => c.id);
     let stepsRows = [];
     let diseaseRows = [];
 
     if (cropIds.length > 0) {
-      const { data: fetchedSteps } = await supabase
-        .from("crop_growing_steps")
-        .select("*")
-        .in("crop_id", cropIds)
-        .order("id", { ascending: true });
-
-      const { data: fetchedDiseases } = await supabase
-        .from("crop_diseases")
-        .select("*")
-        .in("crop_id", cropIds)
-        .order("id", { ascending: true });
-
+      const { data: fetchedSteps } = await supabase.from("crop_growing_steps").select("*").in("crop_id", cropIds);
+      const { data: fetchedDiseases } = await supabase.from("crop_diseases").select("*").in("crop_id", cropIds);
       stepsRows = fetchedSteps || [];
       diseaseRows = fetchedDiseases || [];
     }
@@ -103,21 +90,28 @@ const CropsPage = () => {
 
   const filteredCrops = useMemo(() => {
     return crops.filter((item) => {
+      const query = searchTerm.toLowerCase();
       return (
-        item.crop_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.planting_time?.toLowerCase().includes(searchTerm.toLowerCase())
+        item.crop_name_en?.toLowerCase().includes(query) ||
+        item.crop_name_si?.toLowerCase().includes(query) ||
+        item.crop_name_ta?.toLowerCase().includes(query) ||
+        item.crop_name?.toLowerCase().includes(query) 
       );
     });
   }, [crops, searchTerm]);
 
   const resetForm = () => {
     setFormData(initialCropForm);
-    setSteps([{ ...initialStep }]);
-    setDiseases([{ ...initialDisease }]);
+    setStepsEn([{ ...initialStep }]);
+    setStepsSi([{ ...initialStep }]);
+    setStepsTa([{ ...initialStep }]);
+    setDiseasesEn([{ ...initialDisease }]);
+    setDiseasesSi([{ ...initialDisease }]);
+    setDiseasesTa([{ ...initialDisease }]);
     setEditingCrop(null);
     setImageFile(null);
     setImagePreview("");
+    setOpenSection("en");
   };
 
   const openAddModal = () => {
@@ -127,36 +121,43 @@ const CropsPage = () => {
 
   const openEditModal = (crop) => {
     setEditingCrop(crop);
-
     setFormData({
-      crop_name: crop.crop_name || "",
-      description: crop.description || "",
-      planting_time: crop.planting_time || "",
-      spacing: crop.spacing || "",
-      watering: crop.watering || "",
+      crop_name_en: crop.crop_name_en || crop.crop_name || "",
+      description_en: crop.description_en || crop.description || "",
+      planting_time_en: crop.planting_time_en || crop.planting_time || "",
+      spacing_en: crop.spacing_en || crop.spacing || "",
+      watering_en: crop.watering_en || crop.watering || "",
+
+      crop_name_si: crop.crop_name_si || "",
+      description_si: crop.description_si || "",
+      planting_time_si: crop.planting_time_si || "",
+      spacing_si: crop.spacing_si || "",
+      watering_si: crop.watering_si || "",
+
+      crop_name_ta: crop.crop_name_ta || "",
+      description_ta: crop.description_ta || "",
+      planting_time_ta: crop.planting_time_ta || "",
+      spacing_ta: crop.spacing_ta || "",
+      watering_ta: crop.watering_ta || "",
+
       image_url: crop.image_url || null,
     });
 
-    setSteps(
-      crop.steps && crop.steps.length > 0
-        ? crop.steps.map((step) => ({
-            step_icon: "",
-            step_title: step.step_title || "",
-            step_description: step.step_description || "",
-          }))
-        : [{ ...initialStep }]
-    );
+    const sEn = crop.steps?.map(s => ({ step_title: s.step_title_en, step_description: s.step_description_en })) || [];
+    const sSi = crop.steps?.map(s => ({ step_title: s.step_title_si, step_description: s.step_description_si })) || [];
+    const sTa = crop.steps?.map(s => ({ step_title: s.step_title_ta, step_description: s.step_description_ta })) || [];
 
-    setDiseases(
-      crop.diseases && crop.diseases.length > 0
-        ? crop.diseases.map((disease) => ({
-            disease_name: disease.disease_name || "",
-            severity: disease.severity || "Medium",
-            symptoms: disease.symptoms || "",
-            treatment: disease.treatment || "",
-          }))
-        : [{ ...initialDisease }]
-    );
+    setStepsEn(sEn.length ? sEn : [{ ...initialStep }]);
+    setStepsSi(sSi.length ? sSi : [{ ...initialStep }]);
+    setStepsTa(sTa.length ? sTa : [{ ...initialStep }]);
+
+    const dEn = crop.diseases?.map(d => ({ disease_name: d.disease_name_en, severity: d.severity, symptoms: d.symptoms_en, treatment: d.treatment_en })) || [];
+    const dSi = crop.diseases?.map(d => ({ disease_name: d.disease_name_si, severity: d.severity, symptoms: d.symptoms_si, treatment: d.treatment_si })) || [];
+    const dTa = crop.diseases?.map(d => ({ disease_name: d.disease_name_ta, severity: d.severity, symptoms: d.symptoms_ta, treatment: d.treatment_ta })) || [];
+
+    setDiseasesEn(dEn.length ? dEn : [{ ...initialDisease }]);
+    setDiseasesSi(dSi.length ? dSi : [{ ...initialDisease }]);
+    setDiseasesTa(dTa.length ? dTa : [{ ...initialDisease }]);
 
     setImageFile(null);
     setImagePreview(crop.image_url || "");
@@ -168,238 +169,117 @@ const CropsPage = () => {
     resetForm();
   };
 
-  const handleCropChange = (e) => {
+  const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleImageSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-    if (!allowedTypes.includes(file.type)) {
-      alert("Please select a JPG, PNG, or WEBP image.");
-      return;
-    }
-
-    const maxSizeInMb = 5;
-    if (file.size > maxSizeInMb * 1024 * 1024) {
-      alert("Image size must be less than 5MB.");
-      return;
-    }
-
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
   };
 
   const uploadImage = async () => {
     if (!imageFile) return formData.image_url || null;
-
     const fileExt = imageFile.name.split(".").pop();
-    const fileName = `${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2)}.${fileExt}`;
+    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
     const filePath = `uploads/${fileName}`;
 
-    const { error: uploadError } = await supabase.storage
-      .from("crop-images")
-      .upload(filePath, imageFile, {
-        cacheControl: "3600",
-        upsert: false,
-      });
-
-    if (uploadError) {
-      console.error("Crop image upload error:", uploadError);
-      throw new Error(uploadError.message || "Crop image upload failed");
-    }
-
-    const { data: publicUrlData } = supabase.storage
-      .from("crop-images")
-      .getPublicUrl(filePath);
-
-    const publicUrl = publicUrlData?.publicUrl || null;
-
-    if (!publicUrl) {
-      throw new Error("Could not generate crop image URL");
-    }
-
-    return publicUrl;
-  };
-
-  const handleStepChange = (index, field, value) => {
-    const updated = [...steps];
-    updated[index][field] = value;
-    setSteps(updated);
-  };
-
-  const addStep = () => {
-    setSteps([...steps, { ...initialStep }]);
-  };
-
-  const removeStep = (index) => {
-    const updated = steps.filter((_, i) => i !== index);
-    setSteps(updated.length ? updated : [{ ...initialStep }]);
-  };
-
-  const handleDiseaseChange = (index, field, value) => {
-    const updated = [...diseases];
-    updated[index][field] = value;
-    setDiseases(updated);
-  };
-
-  const addDisease = () => {
-    setDiseases([...diseases, { ...initialDisease }]);
-  };
-
-  const removeDisease = (index) => {
-    const updated = diseases.filter((_, i) => i !== index);
-    setDiseases(updated.length ? updated : [{ ...initialDisease }]);
+    const { error: uploadError } = await supabase.storage.from("crop-images").upload(filePath, imageFile, { cacheControl: "3600", upsert: false });
+    if (uploadError) throw new Error(uploadError.message || "Crop image upload failed");
+    
+    const { data: publicUrlData } = supabase.storage.from("crop-images").getPublicUrl(filePath);
+    return publicUrlData?.publicUrl || null;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!formData.crop_name.trim()) {
-      alert("Crop name is required");
+    if (!formData.crop_name_en.trim()) {
+      alert("English crop name is required");
       return;
     }
 
     setSubmitting(true);
-
     try {
-      let finalImageUrl = formData.image_url || null;
+      let finalImageUrl = await uploadImage();
 
-      if (imageFile) {
-        finalImageUrl = await uploadImage();
-      }
+      const cropPayload = {
+        crop_name_en: formData.crop_name_en.trim(), crop_name_si: formData.crop_name_si.trim(), crop_name_ta: formData.crop_name_ta.trim(),
+        description_en: formData.description_en.trim(), description_si: formData.description_si.trim(), description_ta: formData.description_ta.trim(),
+        planting_time_en: formData.planting_time_en, planting_time_si: formData.planting_time_si, planting_time_ta: formData.planting_time_ta,
+        spacing_en: formData.spacing_en, spacing_si: formData.spacing_si, spacing_ta: formData.spacing_ta,
+        watering_en: formData.watering_en, watering_si: formData.watering_si, watering_ta: formData.watering_ta,
+        image_url: finalImageUrl
+      };
+
+      let cropId;
 
       if (editingCrop) {
-        const { error: cropUpdateError } = await supabase
-          .from("crops")
-          .update({
-            crop_name: formData.crop_name.trim(),
-            description: formData.description.trim(),
-            planting_time: formData.planting_time.trim(),
-            spacing: formData.spacing.trim(),
-            watering: formData.watering.trim(),
-            image_url: finalImageUrl,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", editingCrop.id);
-
-        if (cropUpdateError) {
-          console.error("Update crop error:", cropUpdateError);
-          throw new Error(cropUpdateError.message || "Failed to update crop");
-        }
-
-        await supabase.from("crop_growing_steps").delete().eq("crop_id", editingCrop.id);
-        await supabase.from("crop_diseases").delete().eq("crop_id", editingCrop.id);
-
-        const validSteps = steps.filter(
-          (step) => step.step_title.trim() && step.step_description.trim()
-        );
-
-        if (validSteps.length > 0) {
-          const { error: stepError } = await supabase.from("crop_growing_steps").insert(
-            validSteps.map((step) => ({
-              crop_id: editingCrop.id,
-              step_title: step.step_title.trim(),
-              step_description: step.step_description.trim(),
-              step_icon: "",
-            }))
-          );
-
-          if (stepError) {
-            console.error("Insert steps error:", stepError);
-            throw new Error(stepError.message || "Failed to save growing steps");
-          }
-        }
-
-        const validDiseases = diseases.filter(
-          (disease) => disease.disease_name.trim()
-        );
-
-        if (validDiseases.length > 0) {
-          const { error: diseaseError } = await supabase.from("crop_diseases").insert(
-            validDiseases.map((disease) => ({
-              crop_id: editingCrop.id,
-              disease_name: disease.disease_name.trim(),
-              severity: disease.severity,
-              symptoms: disease.symptoms.trim(),
-              treatment: disease.treatment.trim(),
-            }))
-          );
-
-          if (diseaseError) {
-            console.error("Insert crop diseases error:", diseaseError);
-            throw new Error(diseaseError.message || "Failed to save diseases");
-          }
-        }
+        cropId = editingCrop.id;
+        const { error } = await supabase.from("crops").update(cropPayload).eq("id", cropId);
+        if (error) throw new Error(error.message);
+        
+        await supabase.from("crop_growing_steps").delete().eq("crop_id", cropId);
+        await supabase.from("crop_diseases").delete().eq("crop_id", cropId);
       } else {
-        const { data: createdCrop, error: cropInsertError } = await supabase
-          .from("crops")
-          .insert([
-            {
-              crop_name: formData.crop_name.trim(),
-              description: formData.description.trim(),
-              planting_time: formData.planting_time.trim(),
-              spacing: formData.spacing.trim(),
-              watering: formData.watering.trim(),
-              image_url: finalImageUrl,
-            },
-          ])
-          .select()
-          .single();
+        const { data, error } = await supabase.from("crops").insert([cropPayload]).select().single();
+        if (error || !data) throw new Error(error?.message || "Failed to create crop");
+        cropId = data.id;
+      }
 
-        if (cropInsertError || !createdCrop) {
-          console.error("Insert crop error:", cropInsertError);
-          throw new Error(cropInsertError?.message || "Failed to add crop");
+      // Prepare steps and diseases by combining languages into single rows
+      const maxSteps = Math.max(stepsEn.length, stepsSi.length, stepsTa.length);
+      const stepsPayload = [];
+      for(let i=0; i<maxSteps; i++) {
+        const en = stepsEn[i] || {};
+        const si = stepsSi[i] || {};
+        const ta = stepsTa[i] || {};
+        if (en.step_title?.trim() || si.step_title?.trim() || ta.step_title?.trim()) {
+           stepsPayload.push({
+             crop_id: cropId,
+             step_title_en: en.step_title || null,
+             step_description_en: en.step_description || null,
+             step_title_si: si.step_title || null,
+             step_description_si: si.step_description || null,
+             step_title_ta: ta.step_title || null,
+             step_description_ta: ta.step_description || null,
+           });
         }
+      }
 
-        const validSteps = steps.filter(
-          (step) => step.step_title.trim() && step.step_description.trim()
-        );
+      if (stepsPayload.length > 0) {
+        const { error: stepsError } = await supabase.from("crop_growing_steps").insert(stepsPayload);
+        if (stepsError) throw new Error(`Steps Error: ${stepsError.message}`);
+      }
 
-        if (validSteps.length > 0) {
-          const { error: stepError } = await supabase.from("crop_growing_steps").insert(
-            validSteps.map((step) => ({
-              crop_id: createdCrop.id,
-              step_title: step.step_title.trim(),
-              step_description: step.step_description.trim(),
-              step_icon: "",
-            }))
-          );
-
-          if (stepError) {
-            console.error("Insert steps error:", stepError);
-            throw new Error(stepError.message || "Failed to save growing steps");
-          }
+      const maxDis = Math.max(diseasesEn.length, diseasesSi.length, diseasesTa.length);
+      const diseasesPayload = [];
+      for(let i=0; i<maxDis; i++) {
+        const en = diseasesEn[i] || {};
+        const si = diseasesSi[i] || {};
+        const ta = diseasesTa[i] || {};
+        if (en.disease_name?.trim() || si.disease_name?.trim() || ta.disease_name?.trim()) {
+           diseasesPayload.push({
+             crop_id: cropId,
+             severity: en.severity || si.severity || ta.severity || "Medium",
+             disease_name_en: en.disease_name || null,
+             symptoms_en: en.symptoms || null,
+             treatment_en: en.treatment || null,
+             disease_name_si: si.disease_name || null,
+             symptoms_si: si.symptoms || null,
+             treatment_si: si.treatment || null,
+             disease_name_ta: ta.disease_name || null,
+             symptoms_ta: ta.symptoms || null,
+             treatment_ta: ta.treatment || null,
+           });
         }
+      }
 
-        const validDiseases = diseases.filter(
-          (disease) => disease.disease_name.trim()
-        );
-
-        if (validDiseases.length > 0) {
-          const { error: diseaseError } = await supabase.from("crop_diseases").insert(
-            validDiseases.map((disease) => ({
-              crop_id: createdCrop.id,
-              disease_name: disease.disease_name.trim(),
-              severity: disease.severity,
-              symptoms: disease.symptoms.trim(),
-              treatment: disease.treatment.trim(),
-            }))
-          );
-
-          if (diseaseError) {
-            console.error("Insert crop diseases error:", diseaseError);
-            throw new Error(diseaseError.message || "Failed to save diseases");
-          }
-        }
+      if (diseasesPayload.length > 0) {
+        const { error: disError } = await supabase.from("crop_diseases").insert(diseasesPayload);
+        if (disError) throw new Error(`Diseases Error: ${disError.message}`);
       }
 
       closeModal();
@@ -413,41 +293,153 @@ const CropsPage = () => {
   };
 
   const deleteCrop = async (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this crop and all related data?"
-    );
-    if (!confirmed) return;
-
+    if (!window.confirm("Are you sure you want to delete this crop and all related data?")) return;
     const { error } = await supabase.from("crops").delete().eq("id", id);
+    if (error) alert("Failed to delete crop");
+    else fetchCrops();
+  };
 
-    if (error) {
-      console.error("Delete crop error:", error);
-      alert("Failed to delete crop");
-    } else {
-      fetchCrops();
-    }
+  // Render Language Section Helper
+  const renderLanguageSection = (langCode, langName, steps, setSteps, diseases, setDiseases) => {
+    const suffix = `_${langCode}`;
+    const isOpen = openSection === langCode;
+
+    const handleStepChange = (idx, field, val) => {
+      const arr = [...steps];
+      arr[idx][field] = val;
+      setSteps(arr);
+    };
+
+    const handleDiseaseChange = (idx, field, val) => {
+      const arr = [...diseases];
+      arr[idx][field] = val;
+      setDiseases(arr);
+    };
+
+    return (
+      <div style={{ marginBottom: '16px', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden' }}>
+        <div 
+          style={{ padding: '16px 20px', background: isOpen ? '#f0fdf4' : '#f9fafb', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', borderBottom: isOpen ? '1px solid #e5e7eb' : 'none' }}
+          onClick={() => setOpenSection(isOpen ? null : langCode)}
+        >
+          <h4 style={{ margin: 0, color: isOpen ? '#16a34a' : '#374151', fontSize: '16px', fontWeight: '600' }}>{langName}</h4>
+          {isOpen ? <FiChevronDown size={20} color="#16a34a" /> : <FiChevronRight size={20} color="#6b7280" />}
+        </div>
+        
+        {isOpen && (
+          <div style={{ padding: '24px', background: '#fff' }}>
+            {/* Basic Info */}
+            <div className="news-form-grid" style={{ marginBottom: '24px' }}>
+              <div className="form-group full-width">
+                <label>Crop Name</label>
+                <input name={`crop_name${suffix}`} value={formData[`crop_name${suffix}`]} onChange={handleChange} placeholder={`Crop name in ${langName}`} />
+              </div>
+              <div className="form-group full-width">
+                <label>Description</label>
+                <textarea name={`description${suffix}`} value={formData[`description${suffix}`]} onChange={handleChange} placeholder={`Description in ${langName}`} rows="3" />
+              </div>
+            </div>
+
+            {/* Cultivation Guide */}
+            <h5 style={{ fontSize: '15px', color: '#111827', marginBottom: '16px', borderBottom: '1px solid #e5e7eb', paddingBottom: '8px' }}>Cultivation Guide</h5>
+            <div className="news-form-grid" style={{ marginBottom: '24px' }}>
+              <div className="form-group">
+                <label>Planting</label>
+                <input name={`planting_time${suffix}`} value={formData[`planting_time${suffix}`]} onChange={handleChange} placeholder="e.g. May-June" />
+              </div>
+              <div className="form-group">
+                <label>Spacing</label>
+                <input name={`spacing${suffix}`} value={formData[`spacing${suffix}`]} onChange={handleChange} placeholder="e.g. 30x30 cm" />
+              </div>
+              <div className="form-group full-width">
+                <label>Watering</label>
+                <input name={`watering${suffix}`} value={formData[`watering${suffix}`]} onChange={handleChange} placeholder="e.g. Daily" />
+              </div>
+            </div>
+
+            {/* Growing Steps */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid #e5e7eb', paddingBottom: '8px' }}>
+              <h5 style={{ fontSize: '15px', color: '#111827', margin: 0 }}>Growing Steps</h5>
+              <button type="button" onClick={() => setSteps([...steps, { ...initialStep }])} style={{ background: '#e9f7ef', color: '#16a34a', border: 'none', padding: '6px 12px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: '600' }}>
+                <FiPlus /> Add Step
+              </button>
+            </div>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
+              {steps.map((step, idx) => (
+                <div key={idx} style={{ background: '#f9fafb', padding: '16px', borderRadius: '12px', border: '1px solid #e5e7eb', position: 'relative' }}>
+                  <button type="button" onClick={() => setSteps(steps.filter((_, i) => i !== idx))} style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer' }}>
+                    <FiTrash2 />
+                  </button>
+                  <div className="form-group" style={{ marginBottom: '12px', width: 'calc(100% - 30px)' }}>
+                    <label>Step {idx + 1} Title</label>
+                    <input value={step.step_title || ""} onChange={(e) => handleStepChange(idx, "step_title", e.target.value)} placeholder="Title" />
+                  </div>
+                  <div className="form-group">
+                    <label>Step Description</label>
+                    <textarea value={step.step_description || ""} onChange={(e) => handleStepChange(idx, "step_description", e.target.value)} placeholder="Description" rows="2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Diseases */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid #e5e7eb', paddingBottom: '8px' }}>
+              <h5 style={{ fontSize: '15px', color: '#111827', margin: 0 }}>Diseases</h5>
+              <button type="button" onClick={() => setDiseases([...diseases, { ...initialDisease }])} style={{ background: '#e9f7ef', color: '#16a34a', border: 'none', padding: '6px 12px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: '600' }}>
+                <FiPlus /> Add Disease
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {diseases.map((dis, idx) => (
+                <div key={idx} style={{ background: '#f9fafb', padding: '16px', borderRadius: '12px', border: '1px solid #e5e7eb', position: 'relative' }}>
+                  <button type="button" onClick={() => setDiseases(diseases.filter((_, i) => i !== idx))} style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer' }}>
+                    <FiTrash2 />
+                  </button>
+                  <div className="news-form-grid" style={{ padding: 0 }}>
+                    <div className="form-group" style={{ width: 'calc(100% - 30px)' }}>
+                      <label>Disease Name</label>
+                      <input value={dis.disease_name || ""} onChange={(e) => handleDiseaseChange(idx, "disease_name", e.target.value)} />
+                    </div>
+                    <div className="form-group">
+                      <label>Severity</label>
+                      <select value={dis.severity || "Medium"} onChange={(e) => handleDiseaseChange(idx, "severity", e.target.value)}>
+                        <option>High</option>
+                        <option>Medium</option>
+                        <option>Low</option>
+                      </select>
+                    </div>
+                    <div className="form-group full-width">
+                      <label>Symptoms</label>
+                      <textarea value={dis.symptoms || ""} onChange={(e) => handleDiseaseChange(idx, "symptoms", e.target.value)} rows="2" />
+                    </div>
+                    <div className="form-group full-width">
+                      <label>Treatment</label>
+                      <textarea value={dis.treatment || ""} onChange={(e) => handleDiseaseChange(idx, "treatment", e.target.value)} rows="2" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
-    <Layout
-      title="Crop Management"
-      subtitle="Create and manage crop guides, growing steps and diseases."
-    >
+    <Layout title="Crop Management" subtitle="Create and manage crop guides, growing steps and diseases.">
       <div className="page-toolbar">
         <div className="page-toolbar-left">
           <div className="filter-search-box">
             <FiSearch />
-            <input
-              type="text"
-              placeholder="Search crops..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+            <input type="text" placeholder="Search crops..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
           </div>
         </div>
-
-        <button className="primary-btn" onClick={openAddModal}>
-          Add Crop
+        <button className="add-btn" style={{ border: 'none', padding: '10px 20px', cursor: 'pointer', fontWeight: 'bold' }} onClick={openAddModal}>
+          + Add Crop
         </button>
       </div>
 
@@ -462,343 +454,124 @@ const CropsPage = () => {
         ) : filteredCrops.length === 0 ? (
           <div className="empty-state">No crop guides found.</div>
         ) : (
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Image</th>
-                  <th>Crop Name</th>
-                  <th>Cultivation Guide</th>
-                  <th>Growing Steps</th>
-                  <th>Diseases</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+          <div className="news-list" style={{ marginTop: '16px' }}>
+            {/* Grid Header */}
+            <div className="crops-grid-row" style={{ padding: '0 20px 12px 20px', fontSize: '12px', fontWeight: 'bold', color: '#6b7280' }}>
+              <div style={{ textAlign: 'center' }}>Image</div>
+              <div>Crop Name<br/>(EN/SI/TA)</div>
+              <div>Cultivation Guide (EN/SI/TA)</div>
+              <div style={{ textAlign: 'center' }}>Growing Steps<br/>(EN/SI/TA)</div>
+              <div style={{ textAlign: 'center' }}>Diseases<br/>(EN/SI/TA)</div>
+              <div style={{ textAlign: 'center' }}>Actions</div>
+            </div>
 
-              <tbody>
-                {filteredCrops.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      {item.image_url ? (
-                        <img
-                          src={item.image_url}
-                          alt={item.crop_name}
-                          className="news-thumb"
-                        />
-                      ) : (
-                        <div className="news-thumb placeholder">
-                          <FiImage />
-                        </div>
-                      )}
-                    </td>
+            {filteredCrops.map((item) => (
+              <div key={item.id} className="news-card-v2 crops-grid-row" style={{ alignItems: 'flex-start' }}>
+                {/* Image */}
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  {item.image_url ? (
+                    <img src={item.image_url} alt="Crop" style={{ width: '120px', height: '120px', objectFit: 'cover', borderRadius: '14px', border: '1px solid #e5e7eb' }} />
+                  ) : (
+                    <div style={{ width: '120px', height: '120px', borderRadius: '14px', background: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9ca3af' }}>
+                      <FiImage size={32} />
+                    </div>
+                  )}
+                </div>
 
-                    <td>
-                      <div className="news-title-cell">
-                        <strong>{item.crop_name}</strong>
-                        <p>{item.description || "No description"}</p>
-                      </div>
-                    </td>
+                {/* Crop Name */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '4px' }}>
+                  <strong style={{ fontSize: '14px', color: '#111827' }}>{item.crop_name_en || item.crop_name || "-"}</strong>
+                  <div style={{ fontSize: '13px', color: '#6b7280' }}>{item.crop_name_si || "-"}</div>
+                  <div style={{ fontSize: '13px', color: '#6b7280' }}>{item.crop_name_ta || "-"}</div>
+                </div>
 
-                    <td>
-                      <div className="crop-guide-mini">
-                        <span><strong>Planting:</strong> {item.planting_time || "-"}</span>
-                        <span><strong>Spacing:</strong> {item.spacing || "-"}</span>
-                        <span><strong>Watering:</strong> {item.watering || "-"}</span>
-                      </div>
-                    </td>
+                {/* Cultivation Guide */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', paddingTop: '4px' }}>
+                  <div style={{ display: 'flex', gap: '12px' }}>
+                    <span style={{ fontSize: '12px', background: '#e6f7ee', color: '#16a34a', borderRadius: '12px', padding: '4px 10px', fontWeight: 'bold', height: 'fit-content' }}>EN</span>
+                    <div style={{ fontSize: '13px', color: '#4b5563', lineHeight: '1.6' }}>
+                      <div>P: {item.planting_time_en || item.planting_time || "-"}</div>
+                      <div>S: {item.spacing_en || item.spacing || "-"}</div>
+                      <div>W: {item.watering_en || item.watering || "-"}</div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '12px' }}>
+                    <span style={{ fontSize: '12px', background: '#f3f4f6', color: '#6b7280', borderRadius: '12px', padding: '4px 10px', fontWeight: 'bold', height: 'fit-content' }}>SI</span>
+                    <div style={{ fontSize: '13px', color: '#4b5563', lineHeight: '1.6' }}>
+                      <div>P: {item.planting_time_si || "-"}</div>
+                      <div>S: {item.spacing_si || "-"}</div>
+                      <div>W: {item.watering_si || "-"}</div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '12px' }}>
+                    <span style={{ fontSize: '12px', background: '#f3f4f6', color: '#6b7280', borderRadius: '12px', padding: '4px 10px', fontWeight: 'bold', height: 'fit-content' }}>TA</span>
+                    <div style={{ fontSize: '13px', color: '#4b5563', lineHeight: '1.6' }}>
+                      <div>P: {item.planting_time_ta || "-"}</div>
+                      <div>S: {item.spacing_ta || "-"}</div>
+                      <div>W: {item.watering_ta || "-"}</div>
+                    </div>
+                  </div>
+                </div>
 
-                    <td>{item.steps?.length || 0} steps</td>
-                    <td>{item.diseases?.length || 0} diseases</td>
+                {/* Growing Steps */}
+                <div style={{ fontSize: '13px', lineHeight: '1.8', paddingTop: '4px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <div><strong>EN:</strong> {item.steps?.filter(s => s.step_title_en?.trim()).length || 0}</div>
+                  <div><strong>SI:</strong> {item.steps?.filter(s => s.step_title_si?.trim()).length || 0}</div>
+                  <div><strong>TA:</strong> {item.steps?.filter(s => s.step_title_ta?.trim()).length || 0}</div>
+                </div>
 
-                    <td>
-                      <div className="action-buttons">
-                        <button
-                          className="table-icon-btn"
-                          onClick={() => openEditModal(item)}
-                          title="Edit"
-                        >
-                          <FiEdit2 />
-                        </button>
+                {/* Diseases */}
+                <div style={{ fontSize: '13px', lineHeight: '1.8', paddingTop: '4px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <div><strong>EN:</strong> {item.diseases?.filter(d => d.disease_name_en?.trim()).length || 0}</div>
+                  <div><strong>SI:</strong> {item.diseases?.filter(d => d.disease_name_si?.trim()).length || 0}</div>
+                  <div><strong>TA:</strong> {item.diseases?.filter(d => d.disease_name_ta?.trim()).length || 0}</div>
+                </div>
 
-                        <button
-                          className="table-icon-btn delete"
-                          onClick={() => deleteCrop(item.id)}
-                          title="Delete"
-                        >
-                          <FiTrash2 />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                {/* Actions */}
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', paddingTop: '4px' }}>
+                  <button className="icon-btn-v2 edit" onClick={() => openEditModal(item)} title="Edit"><FiEdit2 size={15} /></button>
+                  <button className="icon-btn-v2 delete" onClick={() => deleteCrop(item.id)} title="Delete"><FiTrash2 size={15} /></button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
 
       {showForm && (
-        <div className="modal-overlay">
-          <div className="modal-card xlarge">
+        <div className="modal-overlay" style={{ overflowY: 'auto', padding: '40px 24px' }}>
+          <div className="modal-card" style={{ maxWidth: '800px', margin: 'auto' }}>
             <div className="modal-header">
               <h3>{editingCrop ? "Edit Crop Guide" : "Add Crop Guide"}</h3>
-              <button className="modal-close-btn" onClick={closeModal}>
-                <FiX />
-              </button>
+              <button className="modal-close-btn" onClick={closeModal}><FiX /></button>
             </div>
 
-            <form onSubmit={handleSubmit} className="crop-builder-form">
-              <div className="form-section">
-                <h4 className="form-section-title">Basic Crop Information</h4>
-
-                <div className="news-form-grid">
-                  <div className="form-group">
-                    <label>Crop Name</label>
-                    <input
-                      type="text"
-                      name="crop_name"
-                      placeholder="Enter crop name"
-                      value={formData.crop_name}
-                      onChange={handleCropChange}
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label>Planting Time</label>
-                    <input
-                      type="text"
-                      name="planting_time"
-                      placeholder="e.g. May–June"
-                      value={formData.planting_time}
-                      onChange={handleCropChange}
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label>Spacing</label>
-                    <input
-                      type="text"
-                      name="spacing"
-                      placeholder="e.g. 45cm rows, 15cm plants"
-                      value={formData.spacing}
-                      onChange={handleCropChange}
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label>Watering</label>
-                    <input
-                      type="text"
-                      name="watering"
-                      placeholder="e.g. Moderate, avoid overwatering"
-                      value={formData.watering}
-                      onChange={handleCropChange}
-                    />
-                  </div>
-
-                  <div className="form-group full-width">
-                    <label>Short Description</label>
-                    <textarea
-                      name="description"
-                      rows="4"
-                      placeholder="Write a short crop description..."
-                      value={formData.description}
-                      onChange={handleCropChange}
-                    />
-                  </div>
-
-                  <div className="form-group full-width">
-                    <label>Upload Crop Image</label>
-                    <label className="upload-box">
-                      <FiUpload />
-                      <span>Choose image</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleImageSelect}
-                        hidden
-                      />
-                    </label>
-                  </div>
-
+            <form onSubmit={handleSubmit} style={{ padding: '24px' }}>
+              
+              {/* Image Upload - Global across languages */}
+              <div style={{ marginBottom: '24px' }}>
+                <h4 style={{ fontSize: '16px', color: '#111827', marginBottom: '12px' }}>Crop Image</h4>
+                <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
+                  <label className="upload-box" style={{ background: '#f9fafb', border: '1px dashed #d1d5db', cursor: 'pointer', padding: '16px 24px', borderRadius: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                    <FiUpload size={24} color="#6b7280" />
+                    <span style={{ fontSize: '14px', color: '#4b5563', fontWeight: '500' }}>Upload Photo</span>
+                    <input type="file" accept="image/*" onChange={handleImageSelect} hidden />
+                  </label>
                   {imagePreview && (
-                    <div className="form-group full-width">
-                      <label>Preview</label>
-                      <img
-                        src={imagePreview}
-                        alt="Preview"
-                        className="preview-image"
-                      />
-                    </div>
+                    <img src={imagePreview} alt="Preview" style={{ width: '120px', height: '120px', objectFit: 'cover', borderRadius: '12px', border: '1px solid #e5e7eb' }} />
                   )}
                 </div>
               </div>
 
-              <div className="form-section">
-                <div className="dynamic-section-header">
-                  <h4 className="form-section-title">Growing Steps</h4>
-                  <button
-                    type="button"
-                    className="primary-outline-btn"
-                    onClick={addStep}
-                  >
-                    <FiPlus />
-                    <span>Add Step</span>
-                  </button>
-                </div>
+              {/* Language Sections */}
+              {renderLanguageSection("en", "Section 1: English (EN)", stepsEn, setStepsEn, diseasesEn, setDiseasesEn)}
+              {renderLanguageSection("si", "Section 2: Sinhala (SI)", stepsSi, setStepsSi, diseasesSi, setDiseasesSi)}
+              {renderLanguageSection("ta", "Section 3: Tamil (TA)", stepsTa, setStepsTa, diseasesTa, setDiseasesTa)}
 
-                <div className="dynamic-card-list">
-                  {steps.map((step, index) => (
-                    <div className="dynamic-entry-card" key={index}>
-                      <div className="dynamic-entry-top">
-                        <h5>Step {index + 1}</h5>
-                        <button
-                          type="button"
-                          className="table-icon-btn delete"
-                          onClick={() => removeStep(index)}
-                        >
-                          <FiTrash2 />
-                        </button>
-                      </div>
-
-                      <div className="news-form-grid">
-                        
-
-                        <div className="form-group">
-                          <label>Step Title</label>
-                          <input
-                            type="text"
-                            placeholder="e.g. Direct Sowing"
-                            value={step.step_title}
-                            onChange={(e) =>
-                              handleStepChange(index, "step_title", e.target.value)
-                            }
-                          />
-                        </div>
-
-                        <div className="form-group full-width">
-                          <label>Step Description</label>
-                          <textarea
-                            rows="4"
-                            placeholder="Write step description..."
-                            value={step.step_description}
-                            onChange={(e) =>
-                              handleStepChange(
-                                index,
-                                "step_description",
-                                e.target.value
-                              )
-                            }
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="form-section">
-                <div className="dynamic-section-header">
-                  <h4 className="form-section-title">Diseases</h4>
-                  <button
-                    type="button"
-                    className="primary-outline-btn"
-                    onClick={addDisease}
-                  >
-                    <FiPlus />
-                    <span>Add Disease</span>
-                  </button>
-                </div>
-
-                <div className="dynamic-card-list">
-                  {diseases.map((disease, index) => (
-                    <div className="dynamic-entry-card" key={index}>
-                      <div className="dynamic-entry-top">
-                        <h5>Disease {index + 1}</h5>
-                        <button
-                          type="button"
-                          className="table-icon-btn delete"
-                          onClick={() => removeDisease(index)}
-                        >
-                          <FiTrash2 />
-                        </button>
-                      </div>
-
-                      <div className="news-form-grid">
-                        <div className="form-group">
-                          <label>Disease Name</label>
-                          <input
-                            type="text"
-                            placeholder="Disease name"
-                            value={disease.disease_name}
-                            onChange={(e) =>
-                              handleDiseaseChange(
-                                index,
-                                "disease_name",
-                                e.target.value
-                              )
-                            }
-                          />
-                        </div>
-
-                        <div className="form-group">
-                          <label>Severity</label>
-                          <select
-                            value={disease.severity}
-                            onChange={(e) =>
-                              handleDiseaseChange(index, "severity", e.target.value)
-                            }
-                          >
-                            <option value="High">High</option>
-                            <option value="Medium">Medium</option>
-                            <option value="Low">Low</option>
-                          </select>
-                        </div>
-
-                        <div className="form-group full-width">
-                          <label>Symptoms</label>
-                          <textarea
-                            rows="3"
-                            placeholder="Symptoms"
-                            value={disease.symptoms}
-                            onChange={(e) =>
-                              handleDiseaseChange(index, "symptoms", e.target.value)
-                            }
-                          />
-                        </div>
-
-                        <div className="form-group full-width">
-                          <label>Treatment</label>
-                          <textarea
-                            rows="3"
-                            placeholder="Treatment"
-                            value={disease.treatment}
-                            onChange={(e) =>
-                              handleDiseaseChange(index, "treatment", e.target.value)
-                            }
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="modal-footer">
-                <button
-                  type="button"
-                  className="secondary-btn"
-                  onClick={closeModal}
-                >
-                  Cancel
-                </button>
-
+              <div className="modal-footer" style={{ marginTop: '32px', paddingTop: '24px', borderTop: '1px solid #e5e7eb' }}>
+                <button type="button" className="secondary-btn" onClick={closeModal}>Cancel</button>
                 <button type="submit" className="primary-btn" disabled={submitting}>
-                  {submitting
-                    ? "Saving..."
-                    : editingCrop
-                    ? "Update Crop"
-                    : "Save Crop"}
+                  {submitting ? "Saving..." : editingCrop ? "Update Crop" : "Save Crop"}
                 </button>
               </div>
             </form>

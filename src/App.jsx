@@ -4,6 +4,7 @@ import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import NewsPage from "./pages/NewsPage";
 import CropsPage from "./pages/CropsPage";
+import GrowingStepsPage from "./pages/GrowingStepsPage";
 import DiseasesPage from "./pages/DiseasesPage";
 import ContactsPage from "./pages/ContactsPage";
 import UsersPage from "./pages/UsersPage";
@@ -38,6 +39,15 @@ function App() {
           element={
             <ProtectedRoute>
               <CropsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/growing-steps"
+          element={
+            <ProtectedRoute>
+              <GrowingStepsPage />
             </ProtectedRoute>
           }
         />

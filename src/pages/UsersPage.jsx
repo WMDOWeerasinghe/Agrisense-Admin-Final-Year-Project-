@@ -196,9 +196,8 @@ const UsersPage = () => {
           </select>
         </div>
 
-        <button className="primary-btn" onClick={openAddModal}>
-          <FiUserPlus />
-          <span style={{ marginLeft: 8 }}>Add User</span>
+        <button className="add-btn" style={{ border: 'none', padding: '10px 20px', cursor: 'pointer', fontWeight: 'bold' }} onClick={openAddModal}>
+          Add User
         </button>
       </div>
 
@@ -213,76 +212,59 @@ const UsersPage = () => {
         ) : filteredUsers.length === 0 ? (
           <div className="empty-state">No user profiles found.</div>
         ) : (
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Role</th>
-                  <th>District</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+          <div className="users-list" style={{ marginTop: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1fr 1fr 150px', gap: '16px', padding: '12px 20px', background: '#f9fafb', borderBottom: '1px solid #e5e7eb', fontSize: '12px', fontWeight: 'bold', color: '#6b7280' }}>
+              <div>Name</div>
+              <div>Role</div>
+              <div>District</div>
+              <div>Status</div>
+              <div>Created</div>
+              <div style={{ textAlign: 'center' }}>Actions</div>
+            </div>
 
-              <tbody>
-                {filteredUsers.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <div className="news-title-cell">
-                        <strong>{item.full_name || "Unnamed User"}</strong>
-                        <p>{item.id}</p>
-                      </div>
-                    </td>
+            {filteredUsers.map((item) => (
+              <div key={item.id} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1fr 1fr 150px', gap: '16px', padding: '16px 20px', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <strong style={{ fontSize: '14px', color: '#111827' }}>{item.full_name || "Unnamed User"}</strong>
+                  <div style={{ fontSize: '12px', color: '#6b7280' }}>{item.id}</div>
+                </div>
 
-                    <td>
-                      <span className={`role-badge ${item.role || "farmer"}`}>
-                        {item.role || "farmer"}
-                      </span>
-                    </td>
+                <div>
+                  <span style={{ background: item.role === 'admin' ? '#ede9fe' : '#f3f4f6', color: item.role === 'admin' ? '#6d28d9' : '#374151', padding: '6px 12px', borderRadius: '20px', fontWeight: '600', fontSize: '12px', textTransform: 'capitalize' }}>
+                    {item.role || "farmer"}
+                  </span>
+                </div>
 
-                    <td>{item.district || "-"}</td>
+                <div style={{ fontSize: '14px', color: '#374151', fontWeight: '500' }}>
+                  {item.district || "-"}
+                </div>
 
-                    <td>
-                      <span
-                        className={`status-badge ${
-                          item.status === "Active" ? "published" : "draft"
-                        }`}
-                      >
-                        {item.status || "Active"}
-                      </span>
-                    </td>
+                <div>
+                  <span style={{ background: item.status === 'Active' ? '#dcfce7' : '#fee2e2', color: item.status === 'Active' ? '#16a34a' : '#ef4444', padding: '6px 12px', borderRadius: '20px', fontWeight: '600', fontSize: '12px' }}>
+                    {item.status || "Active"}
+                  </span>
+                </div>
 
-                    <td>
-                      {item.created_at
-                        ? new Date(item.created_at).toLocaleDateString()
-                        : "-"}
-                    </td>
+                <div style={{ fontSize: '14px', color: '#374151', fontWeight: '500' }}>
+                  {item.created_at ? new Date(item.created_at).toLocaleDateString() : "-"}
+                </div>
 
-                    <td>
-                      <div className="action-buttons">
-                        <button
-                          className="table-icon-btn"
-                          onClick={() => openEditModal(item)}
-                          title="Edit"
-                        >
-                          <FiEdit2 />
-                        </button>
-
-                        <button
-                          className="table-icon-btn delete"
-                          onClick={() => deleteUser(item.id)}
-                          title="Delete"
-                        >
-                          <FiTrash2 />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
+                  <button 
+                    onClick={() => openEditModal(item)}
+                    className="icon-btn-v2 edit"
+                    title="Edit">
+                    <FiEdit2 size={15} />
+                  </button>
+                  <button 
+                    onClick={() => deleteUser(item.id)}
+                    className="icon-btn-v2 delete"
+                    title="Delete">
+                    <FiTrash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
