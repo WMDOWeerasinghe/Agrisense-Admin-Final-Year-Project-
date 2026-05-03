@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Layout from "../components/Layout";
 import { supabase } from "../lib/supabase";
-import { FiEdit2, FiSearch, FiTrash2, FiX, FiChevronDown, FiChevronRight, FiImage } from "react-icons/fi";
+import { FiEdit2, FiSearch, FiTrash2, FiX, FiChevronDown, FiChevronRight, FiImage, FiShield } from "react-icons/fi";
+import { PiLeafFill } from "react-icons/pi";
 
 const initialForm = {
   crop_id: "",
@@ -262,13 +263,13 @@ const DiseasesPage = () => {
           </select>
         </div>
 
-        <button className="add-btn" style={{ border: 'none', padding: '10px 20px', cursor: 'pointer', fontWeight: 'bold' }} onClick={openAddModal}>
+        <button className="add-btn" onClick={openAddModal}>
           + Add Disease
         </button>
       </div>
 
-      <div className="table-card">
-        <div className="card-header-row">
+      <div className="premium-card-list">
+        <div className="card-header-row" style={{ margin: 0, padding: '0 24px' }}>
           <h3>All Disease Records</h3>
           <span className="record-count">{filteredCrops.length} crop records</span>
         </div>
@@ -278,111 +279,105 @@ const DiseasesPage = () => {
         ) : filteredCrops.length === 0 ? (
           <div className="empty-state">No disease records found.</div>
         ) : (
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Crop Image</th>
-                  <th>Crop Name (EN/SI/TA)</th>
-                  <th>Disease Name (EN/SI/TA)</th>
-                  <th>Severity</th>
-                  <th>Symptoms (EN/SI/TA)</th>
-                  <th>Treatment (EN/SI/TA)</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+          <>
+            {/* Table Header Labels */}
+            <div className="premium-card" style={{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0 24px', marginBottom: '-10px', gridTemplateColumns: '160px 1.2fr 1.2fr 0.8fr 1.5fr 1.5fr 120px' }}>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Crop Image</div>
+              <div className="header-label">Crop Name</div>
+              <div className="header-label">Disease Name</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Severity</div>
+              <div className="header-label">Symptoms</div>
+              <div className="header-label">Treatment</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Actions</div>
+            </div>
 
-              <tbody>
-                {filteredCrops.map((crop) => {
-                  const diseases = crop.crop_diseases || [];
-                  
-                  return diseases.length > 0 ? (
-                    diseases.map((disease, index) => (
-                      <tr key={disease.id || index}>
-                        {index === 0 && (
-                          <td rowSpan={diseases.length} style={{ verticalAlign: 'middle', textAlign: 'center' }}>
-                            {crop.image_url ? (
-                              <img src={crop.image_url} style={{ width: "120px", height: "120px", objectFit: "cover", borderRadius: "14px", border: "1px solid #e5e7eb" }} />
-                            ) : (
-                              <div style={{ width: "120px", height: "120px", borderRadius: "14px", background: "#f3f4f6", display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", margin: "auto" }}>
-                                <FiImage size={32} />
-                              </div>
-                            )}
-                          </td>
-                        )}
+            {filteredCrops.map((crop) => {
+              const diseases = crop.crop_diseases || [];
+              
+              if (diseases.length === 0) return (
+                <div key={crop.id} className="premium-card" style={{ gridTemplateColumns: '160px 1.2fr 1fr' }}>
+                  <div style={{ display: 'flex', justifyContent: 'center' }}>
+                    {crop.image_url ? (
+                      <img src={crop.image_url} alt={crop.crop_name_en} className="premium-card-image" />
+                    ) : (
+                      <div className="premium-card-placeholder"><FiImage size={32} /></div>
+                    )}
+                  </div>
+                  <div className="lang-group">
+                    <h4 className="premium-card-title">{crop.crop_name_en || "-"}</h4>
+                    <div className="lang-item"><span className="lang-tag en">EN</span><span className="lang-value">{crop.crop_name_en || "-"}</span></div>
+                    <div className="lang-item"><span className="lang-tag si">SI</span><span className="lang-value">{crop.crop_name_si || "-"}</span></div>
+                    <div className="lang-item"><span className="lang-tag ta">TA</span><span className="lang-value">{crop.crop_name_ta || "-"}</span></div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', color: '#94a3b8', fontStyle: 'italic' }}>
+                    No diseases added yet
+                  </div>
+                </div>
+              );
 
-                        {index === 0 && (
-                          <td rowSpan={diseases.length} style={{ verticalAlign: 'middle' }}>
-                            <strong style={{ fontSize: '14px', color: '#111827' }}>{crop.crop_name_en || "-"}</strong>
-                            <div style={{ fontSize: '13px', color: '#6b7280', marginTop: '4px' }}>{crop.crop_name_si || "-"}</div>
-                            <div style={{ fontSize: '13px', color: '#6b7280' }}>{crop.crop_name_ta || "-"}</div>
-                          </td>
-                        )}
+              return diseases.map((disease, idx) => (
+                <div key={disease.id || `${crop.id}-${idx}`} className="premium-card" style={{ gridTemplateColumns: '160px 1.2fr 1.2fr 0.8fr 1.5fr 1.5fr 120px' }}>
+                  {/* Image */}
+                  <div style={{ display: 'flex', justifyContent: 'center' }}>
+                    {idx === 0 ? (
+                      crop.image_url ? (
+                        <img src={crop.image_url} alt={crop.crop_name_en} className="premium-card-image" />
+                      ) : (
+                        <div className="premium-card-placeholder"><FiImage size={32} /></div>
+                      )
+                    ) : <div style={{ width: '160px' }}></div>}
+                  </div>
 
-                        <td style={{ verticalAlign: 'middle' }}>
-                          <strong style={{ fontSize: '14px', color: '#111827' }}>{disease.disease_name_en || "-"}</strong>
-                          <div style={{ fontSize: '13px', color: '#4b5563', marginTop: '4px' }}>{disease.disease_name_si || "-"}</div>
-                          <div style={{ fontSize: '13px', color: '#4b5563' }}>{disease.disease_name_ta || "-"}</div>
-                        </td>
+                  {/* Crop Name */}
+                  <div className="lang-group">
+                    {idx === 0 ? (
+                      <>
+                        <h4 className="premium-card-title">{crop.crop_name_en || "-"}</h4>
+                        <div className="lang-item"><span className="lang-tag en">EN</span><span className="lang-value">{crop.crop_name_en || "-"}</span></div>
+                        <div className="lang-item"><span className="lang-tag si">SI</span><span className="lang-value">{crop.crop_name_si || "-"}</span></div>
+                        <div className="lang-item"><span className="lang-tag ta">TA</span><span className="lang-value">{crop.crop_name_ta || "-"}</span></div>
+                      </>
+                    ) : null}
+                  </div>
 
-                        <td style={{ verticalAlign: 'middle', textAlign: 'center' }}>
-                          <span className={`recommendation-badge ${disease.severity?.toLowerCase() || 'medium'}`} style={{ padding: '6px 12px', borderRadius: '12px', fontWeight: 'bold', fontSize: '12px' }}>
-                            {disease.severity || "Medium"}
-                          </span>
-                        </td>
+                  {/* Disease Name */}
+                  <div className="lang-group">
+                    <h4 className="premium-card-title" style={{ color: '#dc2626' }}>{disease.disease_name_en || "-"}</h4>
+                    <div className="lang-item"><span className="lang-tag en">EN</span><span className="lang-value">{disease.disease_name_en || "-"}</span></div>
+                    <div className="lang-item"><span className="lang-tag si">SI</span><span className="lang-value">{disease.disease_name_si || "-"}</span></div>
+                    <div className="lang-item"><span className="lang-tag ta">TA</span><span className="lang-value">{disease.disease_name_ta || "-"}</span></div>
+                  </div>
 
-                        <td style={{ verticalAlign: 'middle' }}>
-                          <div style={{ fontSize: '13px', lineHeight: '1.6', color: '#374151' }}>
-                            <div><strong style={{color:'#16a34a'}}>EN:</strong> {disease.symptoms_en || "-"}</div>
-                            <div style={{marginTop:'4px'}}><strong style={{color:'#16a34a'}}>SI:</strong> {disease.symptoms_si || "-"}</div>
-                            <div style={{marginTop:'4px'}}><strong style={{color:'#16a34a'}}>TA:</strong> {disease.symptoms_ta || "-"}</div>
-                          </div>
-                        </td>
-                        <td style={{ verticalAlign: 'middle' }}>
-                          <div style={{ fontSize: '13px', lineHeight: '1.6', color: '#374151' }}>
-                            <div><strong style={{color:'#16a34a'}}>EN:</strong> {disease.treatment_en || "-"}</div>
-                            <div style={{marginTop:'4px'}}><strong style={{color:'#16a34a'}}>SI:</strong> {disease.treatment_si || "-"}</div>
-                            <div style={{marginTop:'4px'}}><strong style={{color:'#16a34a'}}>TA:</strong> {disease.treatment_ta || "-"}</div>
-                          </div>
-                        </td>
+                  {/* Severity */}
+                  <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '4px' }}>
+                    <span className={`recommendation-badge ${disease.severity?.toLowerCase() || 'medium'}`} style={{ padding: '6px 12px', borderRadius: '12px', fontWeight: '800', fontSize: '11px', height: 'fit-content' }}>
+                      {disease.severity?.toUpperCase() || "MEDIUM"}
+                    </span>
+                  </div>
 
-                        <td style={{ verticalAlign: 'middle' }}>
-                          <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                            <button className="icon-btn-v2 edit" onClick={() => openEditModal(crop, index)} title="Edit">
-                              <FiEdit2 size={15} />
-                            </button>
-                            <button className="icon-btn-v2 delete" onClick={() => deleteDisease(disease.id)} title="Delete">
-                              <FiTrash2 size={15} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr key={crop.id}>
-                      <td style={{ verticalAlign: 'middle', textAlign: 'center' }}>
-                        {crop.image_url ? (
-                          <img src={crop.image_url} style={{ width: "120px", height: "120px", objectFit: "cover", borderRadius: "14px", border: "1px solid #e5e7eb" }} />
-                        ) : (
-                          <div style={{ width: "120px", height: "120px", borderRadius: "14px", background: "#f3f4f6", display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", margin: "auto" }}>
-                            <FiImage size={32} />
-                          </div>
-                        )}
-                      </td>
-                      <td style={{ verticalAlign: 'middle' }}>
-                        <strong style={{ fontSize: '14px', color: '#111827' }}>{crop.crop_name_en || "-"}</strong>
-                        <div style={{ fontSize: '13px', color: '#6b7280', marginTop: '4px' }}>{crop.crop_name_si || "-"}</div>
-                        <div style={{ fontSize: '13px', color: '#6b7280' }}>{crop.crop_name_ta || "-"}</div>
-                      </td>
-                      <td colSpan="5" style={{ verticalAlign: 'middle', textAlign: 'center', color: '#6b7280' }}>
-                        No diseases added
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                  {/* Symptoms */}
+                  <div className="guide-section">
+                    <div className="guide-item"><span className="lang-tag en">EN</span><div className="guide-content">{disease.symptoms_en || "-"}</div></div>
+                    <div className="guide-item"><span className="lang-tag si">SI</span><div className="guide-content">{disease.symptoms_si || "-"}</div></div>
+                    <div className="guide-item"><span className="lang-tag ta">TA</span><div className="guide-content">{disease.symptoms_ta || "-"}</div></div>
+                  </div>
+
+                  {/* Treatment */}
+                  <div className="guide-section">
+                    <div className="guide-item"><span className="lang-tag en">EN</span><div className="guide-content">{disease.treatment_en || "-"}</div></div>
+                    <div className="guide-item"><span className="lang-tag si">SI</span><div className="guide-content">{disease.treatment_si || "-"}</div></div>
+                    <div className="guide-item"><span className="lang-tag ta">TA</span><div className="guide-content">{disease.treatment_ta || "-"}</div></div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="action-group" style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                    <button className="btn-outline-action edit" onClick={() => openEditModal(crop, idx)} title="Edit"><FiEdit2 size={16} /></button>
+                    <button className="btn-outline-action delete" onClick={() => deleteDisease(disease.id)} title="Delete"><FiTrash2 size={16} /></button>
+                  </div>
+                </div>
+              ));
+            })}
+          </>
         )}
       </div>
 

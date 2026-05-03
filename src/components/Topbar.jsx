@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { FiBell, FiSearch, FiUser, FiSettings, FiLock, FiLogOut } from "react-icons/fi";
+import { FiBell, FiSearch, FiUser, FiSettings, FiLock, FiLogOut, FiChevronDown } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 
@@ -40,19 +40,21 @@ const Topbar = ({ title, subtitle }) => {
 
           <button className="icon-button">
             <FiBell />
+            <span className="notification-badge">3</span>
           </button>
 
           <div className="profile-container" ref={dropdownRef}>
             <div 
               className="profile-box" 
               onClick={() => setDropdownOpen(!dropdownOpen)}
-              style={{ cursor: 'pointer' }}
+              style={{ cursor: 'pointer', border: 'none', background: '#f8fafc' }}
             >
-              <div className="profile-avatar">A</div>
+              <div className="profile-avatar" style={{ background: '#1B5E20' }}>A</div>
               <div>
-                <h4>Admin User</h4>
-                <p>System Admin</p>
+                <h4 style={{ fontWeight: '700' }}>Admin User</h4>
+                <p style={{ fontSize: '11px' }}>System Admin</p>
               </div>
+              <FiChevronDown style={{ marginLeft: '4px', color: '#64748b' }} />
             </div>
 
             {dropdownOpen && (

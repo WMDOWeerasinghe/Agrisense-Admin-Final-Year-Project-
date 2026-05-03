@@ -45,20 +45,28 @@ class CropGrowingStep(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     crop_id = Column(Integer, index=True)
-    language = Column(String) # 'en', 'si', 'ta'
-    step_title = Column(String)
-    step_description = Column(Text)
+    step_title_en = Column(String)
+    step_description_en = Column(Text)
+    step_title_si = Column(String)
+    step_description_si = Column(Text)
+    step_title_ta = Column(String)
+    step_description_ta = Column(Text)
 
 class CropDisease(Base):
     __tablename__ = "crop_diseases"
     
     id = Column(Integer, primary_key=True, index=True)
     crop_id = Column(Integer, index=True)
-    language = Column(String) # 'en', 'si', 'ta'
-    disease_name = Column(String)
     severity = Column(String)
-    symptoms = Column(Text)
-    treatment = Column(Text)
+    disease_name_en = Column(String)
+    symptoms_en = Column(Text)
+    treatment_en = Column(Text)
+    disease_name_si = Column(String)
+    symptoms_si = Column(Text)
+    treatment_si = Column(Text)
+    disease_name_ta = Column(String)
+    symptoms_ta = Column(Text)
+    treatment_ta = Column(Text)
 
 class Contact(Base):
     __tablename__ = "contacts"
@@ -76,6 +84,42 @@ class Contact(Base):
     
     phone = Column(String)
     district = Column(String)
+
+class News(Base):
+    __tablename__ = "news"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    title_en = Column(String)
+    title_si = Column(String)
+    title_ta = Column(String)
+    content_en = Column(Text)
+    content_si = Column(Text)
+    content_ta = Column(Text)
+    category = Column(String)
+    status = Column(String)
+    image_url = Column(String, nullable=True)
+    created_at = Column(String) # Handled by Supabase but useful to have in model if needed
+    updated_at = Column(String)
+
+class FarmingGuide(Base):
+    __tablename__ = "farming_guides"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    crop_id = Column(Integer, index=True, nullable=True) # Optional association with a crop
+    category = Column(String) # soil, water, fertilizer, pest, harvest
+    title_en = Column(String)
+    title_si = Column(String)
+    title_ta = Column(String)
+    subtitle_en = Column(String)
+    subtitle_si = Column(String)
+    subtitle_ta = Column(String)
+    tips_en = Column(Text)
+    tips_si = Column(Text)
+    tips_ta = Column(Text)
+    status = Column(String)
+    image_url = Column(String, nullable=True)
+    created_at = Column(String)
+    updated_at = Column(String)
 
 # Create tables
 Base.metadata.create_all(bind=engine)

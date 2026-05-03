@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Layout from "../components/Layout";
 import { supabase } from "../lib/supabase";
-import { FiEdit2, FiPlus, FiSearch, FiTrash2, FiX, FiChevronDown, FiChevronRight } from "react-icons/fi";
+import { FiEdit2, FiPlus, FiSearch, FiTrash2, FiX, FiChevronDown, FiChevronRight, FiPhone, FiMapPin, FiInfo } from "react-icons/fi";
+import { PiLeafFill } from "react-icons/pi";
 
 const initialForm = {
   // English (Main)
@@ -245,13 +246,13 @@ const ContactsPage = () => {
           </select>
         </div>
 
-        <button className="add-btn" style={{ border: 'none', padding: '10px 20px', cursor: 'pointer', fontWeight: 'bold' }} onClick={openAddModal}>
-          Add Contact
+        <button className="add-btn" onClick={openAddModal}>
+          + Add Contact
         </button>
       </div>
 
-      <div className="table-card">
-        <div className="card-header-row">
+      <div className="premium-card-list">
+        <div className="card-header-row" style={{ margin: 0, padding: '0 24px' }}>
           <h3>All Contact Records</h3>
           <span className="record-count">{filteredContacts.length} records</span>
         </div>
@@ -261,54 +262,62 @@ const ContactsPage = () => {
         ) : filteredContacts.length === 0 ? (
           <div className="empty-state">No contact records found.</div>
         ) : (
-          <div className="contacts-list" style={{ marginTop: '16px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1.2fr 150px', gap: '16px', padding: '12px 20px', background: '#f9fafb', borderBottom: '1px solid #e5e7eb', fontSize: '12px', fontWeight: 'bold', color: '#6b7280' }}>
-              <div>Office Name (EN/SI/TA)</div>
-              <div>Phone Number</div>
-              <div>District</div>
-              <div style={{ textAlign: 'center' }}>Type (EN)</div>
-              <div style={{ textAlign: 'center' }}>Actions</div>
+          <>
+            {/* Table Header Labels */}
+            <div className="premium-card" style={{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0 24px', marginBottom: '-10px', gridTemplateColumns: '1.5fr 1fr 1fr 1.2fr 120px' }}>
+              <div className="header-label">Office Name</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Phone Number</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>District</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Type</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Actions</div>
             </div>
 
             {filteredContacts.map((item) => (
-              <div key={item.id} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1.2fr 150px', gap: '16px', padding: '16px 20px', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <strong style={{ fontSize: '14px', color: '#111827' }}>{item.office_name_en || item.office_name || "-"}</strong>
-                  <div style={{ fontSize: '13px', color: '#4b5563' }}>{item.office_name_si || "-"}</div>
-                  <div style={{ fontSize: '13px', color: '#4b5563' }}>{item.office_name_ta || "-"}</div>
+              <div key={item.id} className="premium-card" style={{ gridTemplateColumns: '1.5fr 1fr 1fr 1.2fr 120px' }}>
+                {/* Office Name and Translations */}
+                <div className="lang-group">
+                  <h4 className="premium-card-title">{item.office_name_en || item.office_name || "-"}</h4>
+                  <div className="lang-item">
+                    <span className="lang-tag en">EN</span>
+                    <span className="lang-value">{item.office_name_en || item.office_name || "-"}</span>
+                  </div>
+                  <div className="lang-item">
+                    <span className="lang-tag si">SI</span>
+                    <span className="lang-value">{item.office_name_si || "-"}</span>
+                  </div>
+                  <div className="lang-item">
+                    <span className="lang-tag ta">TA</span>
+                    <span className="lang-value">{item.office_name_ta || "-"}</span>
+                  </div>
                 </div>
 
-                <div style={{ fontSize: '14px', color: '#374151', fontWeight: '500' }}>
+                {/* Phone */}
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', color: '#1e293b', fontWeight: '600' }}>
+                  <FiPhone size={14} color="#16a34a" />
                   {item.phone || "-"}
                 </div>
 
-                <div style={{ fontSize: '14px', color: '#374151', fontWeight: '500' }}>
+                {/* District */}
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', color: '#475569', fontWeight: '500' }}>
+                  <FiMapPin size={14} color="#16a34a" />
                   {item.district || "-"}
                 </div>
 
-                <div style={{ textAlign: 'center' }}>
-                  <span style={{ background: '#e6f7ee', color: '#16a34a', padding: '6px 12px', borderRadius: '20px', fontWeight: '600', fontSize: '12px' }}>
-                    {item.type_en || item.type || "-"}
+                {/* Type */}
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <span style={{ background: '#e6f7ee', color: '#16a34a', padding: '6px 14px', borderRadius: '14px', fontWeight: '800', fontSize: '11px', textTransform: 'uppercase' }}>
+                    {item.type_en || item.type || "General"}
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                  <button 
-                    onClick={() => openEditModal(item)}
-                    className="icon-btn-v2 edit"
-                    title="Edit">
-                    <FiEdit2 size={15} />
-                  </button>
-                  <button 
-                    onClick={() => deleteContact(item.id)}
-                    className="icon-btn-v2 delete"
-                    title="Delete">
-                    <FiTrash2 size={15} />
-                  </button>
+                {/* Actions */}
+                <div className="action-group" style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                  <button className="btn-outline-action edit" onClick={() => openEditModal(item)} title="Edit"><FiEdit2 size={16} /></button>
+                  <button className="btn-outline-action delete" onClick={() => deleteContact(item.id)} title="Delete"><FiTrash2 size={16} /></button>
                 </div>
               </div>
             ))}
-          </div>
+          </>
         )}
       </div>
 

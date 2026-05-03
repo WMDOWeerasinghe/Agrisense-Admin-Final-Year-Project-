@@ -8,6 +8,7 @@ import GrowingStepsPage from "./pages/GrowingStepsPage";
 import DiseasesPage from "./pages/DiseasesPage";
 import ContactsPage from "./pages/ContactsPage";
 import UsersPage from "./pages/UsersPage";
+import FarmingGuidePage from "./pages/FarmingGuidePage";
 
 
 function App() {
@@ -76,6 +77,14 @@ function App() {
             <ProtectedRoute>
               <UsersPage />
             </ProtectedRoute>  
+          }
+        />
+        <Route
+          path="/farming-guide"
+          element={
+            <ProtectedRoute>
+              <FarmingGuidePage />
+            </ProtectedRoute>
           }
         />
 

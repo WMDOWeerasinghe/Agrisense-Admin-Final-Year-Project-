@@ -319,13 +319,13 @@ const NewsPage = () => {
           </select>
         </div>
 
-        <button className="add-btn" style={{ border: 'none', padding: '10px 20px', cursor: 'pointer', fontWeight: 'bold' }} onClick={openAddModal}>
-          Add News
+        <button className="add-btn" onClick={openAddModal}>
+          + Add News
         </button>
       </div>
 
-      <div className="table-card">
-        <div className="card-header-row">
+      <div className="premium-card-list">
+        <div className="card-header-row" style={{ margin: 0, padding: '0 24px' }}>
           <h3>All News Articles</h3>
           <span className="record-count">{filteredNews.length} records</span>
         </div>
@@ -335,90 +335,76 @@ const NewsPage = () => {
         ) : filteredNews.length === 0 ? (
           <div className="empty-state">No news records found.</div>
         ) : (
-          <div className="news-list" style={{ marginTop: '16px' }}>
-            {/* Grid Header */}
-            <div className="news-grid-row" style={{ padding: '0 20px 12px 20px', fontSize: '13px', fontWeight: 'bold', color: '#6b7280' }}>
-              <div></div> {/* Empty space for left content */}
-              <div style={{ textAlign: 'center' }}>Category</div>
-              <div style={{ textAlign: 'center' }}>Status</div>
-              <div style={{ textAlign: 'center' }}>Created</div>
-              <div style={{ textAlign: 'center' }}>Actions</div>
+          <>
+            {/* Table Header Labels */}
+            <div className="premium-card" style={{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0 24px', marginBottom: '-10px', gridTemplateColumns: '160px 1.5fr 1fr 1fr 1fr 140px' }}>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Image</div>
+              <div className="header-label">Article Title</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Category</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Status</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Date</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Actions</div>
             </div>
 
-            {filteredNews.map((item) => {
-              const currentLang = activeLangs[item.id] || 'en';
-              const displayTitle = currentLang === 'si' ? item.title_si : currentLang === 'ta' ? item.title_ta : item.title_en;
-              const displayContent = currentLang === 'si' ? item.content_si : currentLang === 'ta' ? item.content_ta : item.content_en;
-
-              return (
-              <div key={item.id} className="news-card-v2 news-grid-row">
-                {/* Left Side: Image + Details */}
-                <div style={{ display: 'flex', gap: '16px', minWidth: 0 }}>
+            {filteredNews.map((item) => (
+              <div key={item.id} className="premium-card" style={{ gridTemplateColumns: '160px 1.5fr 1fr 1fr 1fr 140px' }}>
+                {/* Image */}
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
                   {item.image_url ? (
-                    <img src={item.image_url} alt={item.title_en} className="news-img-v2" />
+                    <img src={item.image_url} alt={item.title_en} className="premium-card-image" />
                   ) : (
-                    <div className="news-img-v2" style={{ background: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <FiImage size={24} color="#9ca3af" />
-                    </div>
+                    <div className="premium-card-placeholder"><FiImage size={32} /></div>
                   )}
-                  
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, justifyContent: 'center' }}>
-                    <div style={{ fontWeight: 'bold', fontSize: '15px', color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {currentLang.toUpperCase()}: {displayTitle || "(No translation available)"}
-                    </div>
-                    
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <span 
-                        onClick={() => setActiveLangs(prev => ({...prev, [item.id]: 'en'}))}
-                        style={{ cursor: 'pointer', fontSize: '11px', background: currentLang === 'en' ? '#e6f7ee' : '#f3f4f6', color: currentLang === 'en' ? '#16a34a' : '#9ca3af', padding: '3px 8px', borderRadius: '12px', fontWeight: 'bold', transition: '0.2s' }}>
-                        EN
-                      </span>
-                      <span 
-                        onClick={() => setActiveLangs(prev => ({...prev, [item.id]: 'si'}))}
-                        style={{ cursor: 'pointer', fontSize: '11px', background: currentLang === 'si' ? '#e6f7ee' : '#f3f4f6', color: currentLang === 'si' ? '#16a34a' : '#9ca3af', padding: '3px 8px', borderRadius: '12px', fontWeight: 'bold', transition: '0.2s' }}>
-                        SI
-                      </span>
-                      <span 
-                        onClick={() => setActiveLangs(prev => ({...prev, [item.id]: 'ta'}))}
-                        style={{ cursor: 'pointer', fontSize: '11px', background: currentLang === 'ta' ? '#e6f7ee' : '#f3f4f6', color: currentLang === 'ta' ? '#16a34a' : '#9ca3af', padding: '3px 8px', borderRadius: '12px', fontWeight: 'bold', transition: '0.2s' }}>
-                        TA
-                      </span>
-                    </div>
+                </div>
 
-                    <div style={{ fontSize: '13px', color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {displayContent || "-"}
-                    </div>
+                {/* Title and Translations */}
+                <div className="lang-group">
+                  <h4 className="premium-card-title">{item.title_en || "-"}</h4>
+                  <div className="lang-item">
+                    <span className="lang-tag en">EN</span>
+                    <span className="lang-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '250px' }}>{item.title_en || "-"}</span>
+                  </div>
+                  <div className="lang-item">
+                    <span className="lang-tag si">SI</span>
+                    <span className="lang-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '250px' }}>{item.title_si || "-"}</span>
+                  </div>
+                  <div className="lang-item">
+                    <span className="lang-tag ta">TA</span>
+                    <span className="lang-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '250px' }}>{item.title_ta || "-"}</span>
                   </div>
                 </div>
 
-                {/* Columns */}
-                <div style={{ textAlign: 'center', fontSize: '14px', color: '#374151', fontWeight: '500' }}>
-                  {item.category || "-"}
+                {/* Category */}
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', fontWeight: '600', color: '#475569', textTransform: 'capitalize' }}>
+                  {item.category || "General"}
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'center' }}>
-                  <span className={`status-pill ${item.status === 'published' ? 'published' : 'draft'}`}>
+                {/* Status */}
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <span className={`status-pill ${item.status === 'published' ? 'published' : 'draft'}`} style={{ padding: '6px 12px', borderRadius: '12px', fontWeight: '800', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     {item.status === 'published' ? <FiCheckCircle size={14} /> : null}
-                    {item.status}
+                    {item.status?.toUpperCase()}
                   </span>
                 </div>
 
-                <div style={{ textAlign: 'center', fontSize: '13px', color: '#374151', fontWeight: '500' }}>
+                {/* Created Date */}
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#64748b', fontSize: '13px' }}>
                   {item.created_at ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : "-"}
                 </div>
 
-                <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                  <button className="icon-btn-v2 edit" onClick={() => openEditModal(item)} title="Edit"><FiEdit2 size={15} /></button>
+                {/* Actions */}
+                <div className="action-group" style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                  <button className="btn-outline-action edit" onClick={() => openEditModal(item)} title="Edit"><FiEdit2 size={16} /></button>
                   {item.status === "draft" ? (
-                    <button className="icon-btn-v2 view" onClick={() => publishNews(item.id)} title="Publish"><FiEye size={15} /></button>
+                    <button className="btn-outline-action edit" style={{ color: '#2563eb' }} onClick={() => publishNews(item.id)} title="Publish"><FiEye size={16} /></button>
                   ) : (
-                    <button className="icon-btn-v2 view" onClick={() => unpublishNews(item.id)} title="Unpublish"><FiEye size={15} /></button>
+                    <button className="btn-outline-action edit" style={{ color: '#64748b' }} onClick={() => unpublishNews(item.id)} title="Unpublish"><FiEye size={16} /></button>
                   )}
-                  <button className="icon-btn-v2 delete" onClick={() => deleteNews(item.id)} title="Delete"><FiTrash2 size={15} /></button>
+                  <button className="btn-outline-action delete" onClick={() => deleteNews(item.id)} title="Delete"><FiTrash2 size={16} /></button>
                 </div>
               </div>
-            )})}
-          </div>
+            ))}
+          </>
         )}
       </div>
 

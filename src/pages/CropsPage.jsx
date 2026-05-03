@@ -10,8 +10,11 @@ import {
   FiUpload,
   FiX,
   FiChevronDown,
-  FiChevronRight
+  FiChevronRight,
+  FiList,
+  FiShield
 } from "react-icons/fi";
+import { PiLeafFill } from "react-icons/pi";
 
 const initialCropForm = {
   crop_name_en: "", description_en: "", planting_time_en: "", spacing_en: "", watering_en: "",
@@ -438,13 +441,13 @@ const CropsPage = () => {
             <input type="text" placeholder="Search crops..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
           </div>
         </div>
-        <button className="add-btn" style={{ border: 'none', padding: '10px 20px', cursor: 'pointer', fontWeight: 'bold' }} onClick={openAddModal}>
+        <button className="add-btn" onClick={openAddModal}>
           + Add Crop
         </button>
       </div>
 
-      <div className="table-card">
-        <div className="card-header-row">
+      <div className="premium-card-list">
+        <div className="card-header-row" style={{ margin: 0, padding: '0 24px' }}>
           <h3>All Crop Guides</h3>
           <span className="record-count">{filteredCrops.length} records</span>
         </div>
@@ -454,87 +457,123 @@ const CropsPage = () => {
         ) : filteredCrops.length === 0 ? (
           <div className="empty-state">No crop guides found.</div>
         ) : (
-          <div className="news-list" style={{ marginTop: '16px' }}>
-            {/* Grid Header */}
-            <div className="crops-grid-row" style={{ padding: '0 20px 12px 20px', fontSize: '12px', fontWeight: 'bold', color: '#6b7280' }}>
-              <div style={{ textAlign: 'center' }}>Image</div>
-              <div>Crop Name<br/>(EN/SI/TA)</div>
-              <div>Cultivation Guide (EN/SI/TA)</div>
-              <div style={{ textAlign: 'center' }}>Growing Steps<br/>(EN/SI/TA)</div>
-              <div style={{ textAlign: 'center' }}>Diseases<br/>(EN/SI/TA)</div>
-              <div style={{ textAlign: 'center' }}>Actions</div>
+          <>
+            {/* Table Header Labels */}
+            <div className="premium-card" style={{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0 24px', marginBottom: '-10px', gridTemplateColumns: '160px 1fr 1.5fr 0.8fr 0.8fr 120px' }}>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Image</div>
+              <div className="header-label">Crop Information</div>
+              <div className="header-label">Cultivation Guide</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Steps</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Diseases</div>
+              <div className="header-label" style={{ justifyContent: 'center' }}>Actions</div>
             </div>
 
             {filteredCrops.map((item) => (
-              <div key={item.id} className="news-card-v2 crops-grid-row" style={{ alignItems: 'flex-start' }}>
+              <div key={item.id} className="premium-card" style={{ gridTemplateColumns: '160px 1fr 1.5fr 0.8fr 0.8fr 120px' }}>
                 {/* Image */}
                 <div style={{ display: 'flex', justifyContent: 'center' }}>
                   {item.image_url ? (
-                    <img src={item.image_url} alt="Crop" style={{ width: '120px', height: '120px', objectFit: 'cover', borderRadius: '14px', border: '1px solid #e5e7eb' }} />
+                    <img src={item.image_url} alt={item.crop_name_en} className="premium-card-image" />
                   ) : (
-                    <div style={{ width: '120px', height: '120px', borderRadius: '14px', background: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9ca3af' }}>
+                    <div className="premium-card-placeholder">
                       <FiImage size={32} />
                     </div>
                   )}
                 </div>
 
                 {/* Crop Name */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '4px' }}>
-                  <strong style={{ fontSize: '14px', color: '#111827' }}>{item.crop_name_en || item.crop_name || "-"}</strong>
-                  <div style={{ fontSize: '13px', color: '#6b7280' }}>{item.crop_name_si || "-"}</div>
-                  <div style={{ fontSize: '13px', color: '#6b7280' }}>{item.crop_name_ta || "-"}</div>
+                <div className="lang-group">
+                  <h4 className="premium-card-title">{item.crop_name_en || item.crop_name || "-"}</h4>
+                  <div className="lang-item">
+                    <span className="lang-tag en">EN</span>
+                    <span className="lang-value">{item.crop_name_en || "-"}</span>
+                  </div>
+                  <div className="lang-item">
+                    <span className="lang-tag si">SI</span>
+                    <span className="lang-value">{item.crop_name_si || "-"}</span>
+                  </div>
+                  <div className="lang-item">
+                    <span className="lang-tag ta">TA</span>
+                    <span className="lang-value">{item.crop_name_ta || "-"}</span>
+                  </div>
                 </div>
 
                 {/* Cultivation Guide */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', paddingTop: '4px' }}>
-                  <div style={{ display: 'flex', gap: '12px' }}>
-                    <span style={{ fontSize: '12px', background: '#e6f7ee', color: '#16a34a', borderRadius: '12px', padding: '4px 10px', fontWeight: 'bold', height: 'fit-content' }}>EN</span>
-                    <div style={{ fontSize: '13px', color: '#4b5563', lineHeight: '1.6' }}>
-                      <div>P: {item.planting_time_en || item.planting_time || "-"}</div>
-                      <div>S: {item.spacing_en || item.spacing || "-"}</div>
-                      <div>W: {item.watering_en || item.watering || "-"}</div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '12px' }}>
-                    <span style={{ fontSize: '12px', background: '#f3f4f6', color: '#6b7280', borderRadius: '12px', padding: '4px 10px', fontWeight: 'bold', height: 'fit-content' }}>SI</span>
-                    <div style={{ fontSize: '13px', color: '#4b5563', lineHeight: '1.6' }}>
-                      <div>P: {item.planting_time_si || "-"}</div>
-                      <div>S: {item.spacing_si || "-"}</div>
-                      <div>W: {item.watering_si || "-"}</div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '12px' }}>
-                    <span style={{ fontSize: '12px', background: '#f3f4f6', color: '#6b7280', borderRadius: '12px', padding: '4px 10px', fontWeight: 'bold', height: 'fit-content' }}>TA</span>
-                    <div style={{ fontSize: '13px', color: '#4b5563', lineHeight: '1.6' }}>
-                      <div>P: {item.planting_time_ta || "-"}</div>
-                      <div>S: {item.spacing_ta || "-"}</div>
-                      <div>W: {item.watering_ta || "-"}</div>
-                    </div>
-                  </div>
+                <div className="guide-section">
+                   <div className="guide-item">
+                      <span className="lang-tag en">EN</span>
+                      <div className="guide-content">
+                        <div><strong>P:</strong> {item.planting_time_en || item.planting_time || "-"}</div>
+                        <div><strong>S:</strong> {item.spacing_en || item.spacing || "-"}</div>
+                        <div><strong>W:</strong> {item.watering_en || item.watering || "-"}</div>
+                      </div>
+                   </div>
+                   <div className="guide-item">
+                      <span className="lang-tag si">SI</span>
+                      <div className="guide-content">
+                        <div><strong>P:</strong> {item.planting_time_si || "-"}</div>
+                        <div><strong>S:</strong> {item.spacing_si || "-"}</div>
+                        <div><strong>W:</strong> {item.watering_si || "-"}</div>
+                      </div>
+                   </div>
+                   <div className="guide-item">
+                      <span className="lang-tag ta">TA</span>
+                      <div className="guide-content">
+                        <div><strong>P:</strong> {item.planting_time_ta || "-"}</div>
+                        <div><strong>S:</strong> {item.spacing_ta || "-"}</div>
+                        <div><strong>W:</strong> {item.watering_ta || "-"}</div>
+                      </div>
+                   </div>
                 </div>
 
                 {/* Growing Steps */}
-                <div style={{ fontSize: '13px', lineHeight: '1.8', paddingTop: '4px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <div><strong>EN:</strong> {item.steps?.filter(s => s.step_title_en?.trim()).length || 0}</div>
-                  <div><strong>SI:</strong> {item.steps?.filter(s => s.step_title_si?.trim()).length || 0}</div>
-                  <div><strong>TA:</strong> {item.steps?.filter(s => s.step_title_ta?.trim()).length || 0}</div>
+                <div className="stat-group" style={{ textAlign: 'center' }}>
+                  <div className="stat-item">
+                    <strong>EN:</strong> <span>{item.steps?.filter(s => s.step_title_en?.trim()).length || 0}</span>
+                  </div>
+                  <div className="stat-item">
+                    <strong>SI:</strong> <span>{item.steps?.filter(s => s.step_title_si?.trim()).length || 0}</span>
+                  </div>
+                  <div className="stat-item">
+                    <strong>TA:</strong> <span>{item.steps?.filter(s => s.step_title_ta?.trim()).length || 0}</span>
+                  </div>
                 </div>
 
                 {/* Diseases */}
-                <div style={{ fontSize: '13px', lineHeight: '1.8', paddingTop: '4px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <div><strong>EN:</strong> {item.diseases?.filter(d => d.disease_name_en?.trim()).length || 0}</div>
-                  <div><strong>SI:</strong> {item.diseases?.filter(d => d.disease_name_si?.trim()).length || 0}</div>
-                  <div><strong>TA:</strong> {item.diseases?.filter(d => d.disease_name_ta?.trim()).length || 0}</div>
+                <div className="stat-group" style={{ textAlign: 'center' }}>
+                  <div className="stat-item">
+                    <strong>EN:</strong> <span>{item.diseases?.filter(d => d.disease_name_en?.trim()).length || 0}</span>
+                  </div>
+                  <div className="stat-item">
+                    <strong>SI:</strong> <span>{item.diseases?.filter(d => d.disease_name_si?.trim()).length || 0}</span>
+                  </div>
+                  <div className="stat-item">
+                    <strong>TA:</strong> <span>{item.diseases?.filter(d => d.disease_name_ta?.trim()).length || 0}</span>
+                  </div>
                 </div>
 
                 {/* Actions */}
-                <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', paddingTop: '4px' }}>
-                  <button className="icon-btn-v2 edit" onClick={() => openEditModal(item)} title="Edit"><FiEdit2 size={15} /></button>
-                  <button className="icon-btn-v2 delete" onClick={() => deleteCrop(item.id)} title="Delete"><FiTrash2 size={15} /></button>
+                <div className="action-group" style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                  <button className="btn-outline-action edit" onClick={() => openEditModal(item)} title="Edit">
+                    <FiEdit2 size={16} />
+                  </button>
+                  <button className="btn-outline-action delete" onClick={() => deleteCrop(item.id)} title="Delete">
+                    <FiTrash2 size={16} />
+                  </button>
                 </div>
               </div>
             ))}
-          </div>
+
+            <div className="pagination">
+               <button className="pagination-btn"><FiChevronRight style={{ transform: 'rotate(180deg)' }} /></button>
+               <button className="pagination-btn active">1</button>
+               <button className="pagination-btn">2</button>
+               <button className="pagination-btn">3</button>
+               <span style={{ color: '#94a3b8' }}>...</span>
+               <button className="pagination-btn">6</button>
+               <button className="pagination-btn"><FiChevronRight /></button>
+            </div>
+          </>
         )}
       </div>
 

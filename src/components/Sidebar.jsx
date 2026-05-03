@@ -17,6 +17,7 @@ const Sidebar = () => {
     { name: "News", path: "/news", icon: <HiOutlineNewspaper /> },
     { name: "Crops", path: "/crops", icon: <PiLeafLight /> },
     { name: "Growing Steps", path: "/growing-steps", icon: <FiList /> },
+    { name: "Farming Guide", path: "/farming-guide", icon: <BsStars /> },
     { name: "Diseases", path: "/diseases", icon: <MdOutlineSick /> },
     { name: "Contacts", path: "/contacts", icon: <FiPhoneCall /> },
     { name: "Users", path: "/users", icon: <FiUsers /> },

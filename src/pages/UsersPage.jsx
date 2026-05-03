@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import Layout from "../components/Layout";
 import { supabase } from "../lib/supabase";
-import { FiEdit2, FiSearch, FiTrash2, FiUserPlus, FiX } from "react-icons/fi";
+import { FiEdit2, FiSearch, FiTrash2, FiUserPlus, FiX, FiUser, FiMapPin, FiCalendar, FiCheckCircle, FiSlash, FiPhone, FiChevronLeft, FiChevronRight, FiShield } from "react-icons/fi";
+import { PiLeafFill } from "react-icons/pi";
 
 const initialForm = {
   full_name: "",
   role: "farmer",
   district: "",
   status: "Active",
+  phone: "",
 };
 
 const UsersPage = () => {
@@ -21,6 +23,9 @@ const UsersPage = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [districtFilter, setDistrictFilter] = useState("all");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
 
   const [formData, setFormData] = useState(initialForm);
 
@@ -86,6 +91,7 @@ const UsersPage = () => {
       role: item.role || "farmer",
       district: item.district || "",
       status: item.status || "Active",
+      phone: item.phone || "",
     });
     setShowForm(true);
   };
@@ -121,6 +127,7 @@ const UsersPage = () => {
           role: formData.role,
           district: formData.district,
           status: formData.status,
+          phone: formData.phone,
           updated_at: new Date().toISOString(),
         })
         .eq("id", editingUser.id);
@@ -196,14 +203,14 @@ const UsersPage = () => {
           </select>
         </div>
 
-        <button className="add-btn" style={{ border: 'none', padding: '10px 20px', cursor: 'pointer', fontWeight: 'bold' }} onClick={openAddModal}>
-          Add User
+        <button className="add-btn" onClick={openAddModal}>
+          + Add User
         </button>
       </div>
 
-      <div className="table-card">
-        <div className="card-header-row">
-          <h3>All User Profiles</h3>
+      <div className="premium-card-list">
+        <div className="card-header-row" style={{ margin: 0, padding: '0 24px' }}>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><FiUserPlus color="#16a34a" /> All User Profiles</h3>
           <span className="record-count">{filteredUsers.length} records</span>
         </div>
 
@@ -212,60 +219,97 @@ const UsersPage = () => {
         ) : filteredUsers.length === 0 ? (
           <div className="empty-state">No user profiles found.</div>
         ) : (
-          <div className="users-list" style={{ marginTop: '16px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1fr 1fr 150px', gap: '16px', padding: '12px 20px', background: '#f9fafb', borderBottom: '1px solid #e5e7eb', fontSize: '12px', fontWeight: 'bold', color: '#6b7280' }}>
-              <div>Name</div>
-              <div>Role</div>
-              <div>District</div>
-              <div>Status</div>
-              <div>Created</div>
-              <div style={{ textAlign: 'center' }}>Actions</div>
+          <>
+            {/* Table Header Labels */}
+            <div className="premium-card" style={{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0 24px', marginBottom: '-10px', gridTemplateColumns: '2fr 1.2fr 1.2fr 1.2fr 1fr 1.2fr 120px' }}>
+              <div className="header-label" style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8' }}>User Information</div>
+              <div className="header-label" style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8', justifyContent: 'center' }}>Role</div>
+              <div className="header-label" style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8', justifyContent: 'center' }}>Phone</div>
+              <div className="header-label" style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8', justifyContent: 'center' }}>District</div>
+              <div className="header-label" style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8', justifyContent: 'center' }}>Status</div>
+              <div className="header-label" style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8', justifyContent: 'center' }}>Joined Date</div>
+              <div className="header-label" style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8', justifyContent: 'center' }}>Actions</div>
             </div>
 
-            {filteredUsers.map((item) => (
-              <div key={item.id} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1fr 1fr 150px', gap: '16px', padding: '16px 20px', borderBottom: '1px solid #e5e7eb', alignItems: 'center' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <strong style={{ fontSize: '14px', color: '#111827' }}>{item.full_name || "Unnamed User"}</strong>
-                  <div style={{ fontSize: '12px', color: '#6b7280' }}>{item.id}</div>
+            {filteredUsers.slice((currentPage-1)*itemsPerPage, currentPage*itemsPerPage).map((item) => (
+              <div key={item.id} className="premium-card" style={{ gridTemplateColumns: '2fr 1.2fr 1.2fr 1.2fr 1fr 1.2fr 120px' }}>
+                {/* User Info */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                  <div className="user-avatar-circle" style={{ background: item.role === 'admin' ? '#fef3c7' : '#f0fdf4', color: item.role === 'admin' ? '#d97706' : '#16a34a' }}>
+                    {item.full_name?.charAt(0).toUpperCase() || "U"}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <div className="premium-card-title">{item.full_name || "Unnamed User"}</div>
+                    <div className="premium-card-subtitle" style={{ fontSize: '11px' }}>{item.email || `${item.id?.substring(0,8)}@example.com`}</div>
+                  </div>
                 </div>
 
-                <div>
-                  <span style={{ background: item.role === 'admin' ? '#ede9fe' : '#f3f4f6', color: item.role === 'admin' ? '#6d28d9' : '#374151', padding: '6px 12px', borderRadius: '20px', fontWeight: '600', fontSize: '12px', textTransform: 'capitalize' }}>
+                {/* Role */}
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  <span className={`role-badge ${item.role === 'admin' ? 'admin' : 'farmer'}`}>
+                    {item.role === 'admin' ? <FiShield size={12} /> : <FiUser size={12} />}
                     {item.role || "farmer"}
                   </span>
                 </div>
 
-                <div style={{ fontSize: '14px', color: '#374151', fontWeight: '500' }}>
-                  {item.district || "-"}
+                {/* Phone */}
+                <div className="icon-info-group" style={{ justifyContent: 'center' }}>
+                  <FiPhone size={14} color="#16a34a" />
+                  {item.phone || "Not provided"}
                 </div>
 
-                <div>
-                  <span style={{ background: item.status === 'Active' ? '#dcfce7' : '#fee2e2', color: item.status === 'Active' ? '#16a34a' : '#ef4444', padding: '6px 12px', borderRadius: '20px', fontWeight: '600', fontSize: '12px' }}>
-                    {item.status || "Active"}
+                {/* District */}
+                <div className="icon-info-group" style={{ justifyContent: 'center' }}>
+                  <FiMapPin size={14} color="#16a34a" />
+                  {item.district || "General"}
+                </div>
+
+                {/* Status */}
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  <span className={`status-pill-premium ${item.status === 'Active' ? 'active' : 'inactive'}`}>
+                    {item.status === 'Active' ? <FiCheckCircle size={14} /> : <FiSlash size={14} />}
+                    {item.status?.toUpperCase() || "ACTIVE"}
                   </span>
                 </div>
 
-                <div style={{ fontSize: '14px', color: '#374151', fontWeight: '500' }}>
-                  {item.created_at ? new Date(item.created_at).toLocaleDateString() : "-"}
+                {/* Created Date */}
+                <div className="icon-info-group" style={{ justifyContent: 'center' }}>
+                  <FiCalendar size={14} />
+                  {item.created_at ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : "-"}
                 </div>
 
-                <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                  <button 
-                    onClick={() => openEditModal(item)}
-                    className="icon-btn-v2 edit"
-                    title="Edit">
-                    <FiEdit2 size={15} />
-                  </button>
-                  <button 
-                    onClick={() => deleteUser(item.id)}
-                    className="icon-btn-v2 delete"
-                    title="Delete">
-                    <FiTrash2 size={15} />
-                  </button>
+                {/* Actions */}
+                <div className="action-group" style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                  <button className="btn-outline-action edit" onClick={() => openEditModal(item)} title="Edit"><FiEdit2 size={15} /></button>
+                  <button className="btn-outline-action delete" onClick={() => deleteUser(item.id)} title="Delete"><FiTrash2 size={15} /></button>
                 </div>
               </div>
             ))}
-          </div>
+
+            {/* Pagination Footer */}
+            <div className="pagination-footer">
+              <div style={{ fontSize: '13px', color: '#64748b' }}>
+                Showing {(currentPage-1)*itemsPerPage + 1} to {Math.min(currentPage*itemsPerPage, filteredUsers.length)} of {filteredUsers.length} results
+              </div>
+              <div className="pagination-controls">
+                <button className="page-btn" disabled={currentPage === 1} onClick={() => setCurrentPage(prev => prev - 1)}>
+                  <FiChevronLeft />
+                </button>
+                {[...Array(Math.ceil(filteredUsers.length / itemsPerPage))].map((_, i) => (
+                  <button 
+                    key={i} 
+                    className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
+                    onClick={() => setCurrentPage(i + 1)}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+                <button className="page-btn" disabled={currentPage === Math.ceil(filteredUsers.length / itemsPerPage)} onClick={() => setCurrentPage(prev => prev + 1)}>
+                  <FiChevronRight />
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -310,6 +354,17 @@ const UsersPage = () => {
                   <option value="farmer">Farmer</option>
                   <option value="admin">Admin</option>
                 </select>
+              </div>
+
+              <div className="form-group">
+                <label>Phone Number</label>
+                <input
+                  type="text"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  placeholder="+94 7X XXX XXXX"
+                />
               </div>
 
               <div className="form-group">
