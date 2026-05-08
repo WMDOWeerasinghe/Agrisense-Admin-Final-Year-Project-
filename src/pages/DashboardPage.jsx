@@ -70,10 +70,22 @@ const DashboardPage = () => {
   };
 
   const processSeverityData = (diseases) => {
+    if (!diseases || diseases.length === 0) {
+      return [
+        { name: 'High', value: 0, color: '#dc2626' },
+        { name: 'Medium', value: 0, color: '#f59e0b' },
+        { name: 'Low', value: 0, color: '#16a34a' }
+      ];
+    }
+
+    const high = diseases.filter(d => d.severity?.toLowerCase() === 'high').length;
+    const medium = diseases.filter(d => d.severity?.toLowerCase() === 'medium' || !d.severity).length;
+    const low = diseases.filter(d => d.severity?.toLowerCase() === 'low').length;
+
     return [
-      { name: 'High', value: 5, color: '#dc2626' },
-      { name: 'Medium', value: 3, color: '#f59e0b' },
-      { name: 'Low', value: 0, color: '#16a34a' }
+      { name: 'High', value: high, color: '#dc2626' },
+      { name: 'Medium', value: medium, color: '#f59e0b' },
+      { name: 'Low', value: low, color: '#16a34a' }
     ];
   };
 
@@ -88,13 +100,13 @@ const DashboardPage = () => {
       const [
         { count: newsCount }, 
         { count: cropsCount }, 
-        { count: diseasesCount }, 
+        { data: diseasesData, count: diseasesCount }, 
         { count: usersCount },
         { data: recentUsersData },
       ] = await Promise.all([
           supabase.from("news").select("*", { count: "exact", head: true }),
           supabase.from("crops").select("*", { count: "exact", head: true }),
-          supabase.from("diseases").select("*", { count: "exact", head: true }),
+          supabase.from("crop_diseases").select("severity", { count: "exact" }),
           supabase.from("profiles").select("*", { count: "exact", head: true }),
           supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(5),
         ]);
@@ -107,9 +119,8 @@ const DashboardPage = () => {
       });
       
       setRecentUsers(recentUsersData || []);
-      setChartData(processUserGrowth());
       setDistrictData(processDistrictData());
-      setSeverityData(processSeverityData());
+      setSeverityData(processSeverityData(diseasesData));
     };
 
     loadStats();
@@ -118,7 +129,7 @@ const DashboardPage = () => {
   const statsData = [
     { id: 1, title: "Total News", value: stats.news, icon: "news", change: "12%", isPositive: true, sparklineData: [10, 20, 15, 30, 40, 50, 45, 60] },
     { id: 2, title: "Total Crops", value: stats.crops, icon: "crops", change: "5%", isPositive: true, sparklineData: [5, 10, 12, 15, 20, 22, 25, 28] },
-    { id: 3, title: "Disease Alerts", value: stats.diseases, icon: "diseases", change: "2%", isPositive: false, sparklineData: [2, 5, 3, 7, 4, 8, 5, 2] },
+    { id: 3, title: "Total Diseases", value: stats.diseases, icon: "diseases", change: "2%", isPositive: true, sparklineData: [2, 5, 3, 7, 4, 8, 5, 2] },
     { id: 4, title: "Total Users", value: stats.users, icon: "users", change: "24%", isPositive: true, sparklineData: [50, 60, 55, 70, 80, 90, 105, 120] },
   ];
 
@@ -128,11 +139,35 @@ const DashboardPage = () => {
       {/* Top Controls Row */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <div className="filter-select-pill" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#fff', padding: '10px 16px', borderRadius: '12px', border: '1px solid #e2e8f0', cursor: 'pointer' }}>
-            <FiCalendar /> <span>{timeFilter}</span> <FiChevronDown />
+          <div className="filter-select-pill" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '8px', background: '#fff', padding: '0 16px', borderRadius: '12px', border: '1px solid #e2e8f0', cursor: 'pointer', height: '44px' }}>
+            <FiCalendar style={{ color: '#2E7D32' }} /> 
+            <select 
+              value={timeFilter} 
+              onChange={(e) => setTimeFilter(e.target.value)}
+              style={{ border: 'none', background: 'transparent', outline: 'none', cursor: 'pointer', fontWeight: '600', color: '#475569', fontSize: '14px', appearance: 'none', paddingRight: '20px' }}
+            >
+              <option value="Today">Today</option>
+              <option value="This Week">This Week</option>
+              <option value="This Month">This Month</option>
+              <option value="This Year">This Year</option>
+            </select>
+            <FiChevronDown style={{ position: 'absolute', right: '12px', pointerEvents: 'none' }} />
           </div>
-          <div className="filter-select-pill" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#fff', padding: '10px 16px', borderRadius: '12px', border: '1px solid #e2e8f0', cursor: 'pointer' }}>
-            <FiFilter /> <span>{cropFilter}</span> <FiChevronDown />
+
+          <div className="filter-select-pill" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '8px', background: '#fff', padding: '0 16px', borderRadius: '12px', border: '1px solid #e2e8f0', cursor: 'pointer', height: '44px' }}>
+            <FiFilter style={{ color: '#2E7D32' }} />
+            <select 
+              value={cropFilter} 
+              onChange={(e) => setCropFilter(e.target.value)}
+              style={{ border: 'none', background: 'transparent', outline: 'none', cursor: 'pointer', fontWeight: '600', color: '#475569', fontSize: '14px', appearance: 'none', paddingRight: '20px' }}
+            >
+              <option value="All Crops">All Crops</option>
+              <option value="Rice">Rice</option>
+              <option value="Onion">Onion</option>
+              <option value="Potato">Potato</option>
+              <option value="Carrot">Carrot</option>
+            </select>
+            <FiChevronDown style={{ position: 'absolute', right: '12px', pointerEvents: 'none' }} />
           </div>
         </div>
         
@@ -147,52 +182,6 @@ const DashboardPage = () => {
         ))}
       </section>
       
-      {/* Dark Green Horizontal Metric Row */}
-      <section style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(4, 1fr)', 
-        gap: '24px', 
-        background: '#1B5E20', 
-        padding: '24px 32px', 
-        borderRadius: '20px', 
-        color: '#fff',
-        marginBottom: '24px',
-        boxShadow: '0 10px 30px rgba(27, 94, 32, 0.15)'
-      }}>
-        <div style={{ borderRight: '1px solid rgba(255,255,255,0.1)' }}>
-          <p style={{ color: '#A5D6A7', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>Active Farmers</p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-             <FiUsers size={24} color="#A5D6A7" />
-             <h3 style={{ fontSize: '26px', fontWeight: '800' }}>84 Today</h3>
-          </div>
-          <p style={{ fontSize: '11px', color: '#A5D6A7', marginTop: '6px' }}>↗ 8% vs yesterday</p>
-        </div>
-        <div style={{ borderRight: '1px solid rgba(255,255,255,0.1)' }}>
-          <p style={{ color: '#A5D6A7', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>Most Recommended Crop</p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-             <FiCheckCircle size={24} color="#A5D6A7" />
-             <h3 style={{ fontSize: '26px', fontWeight: '800' }}>Rice</h3>
-          </div>
-          <p style={{ fontSize: '11px', color: '#A5D6A7', marginTop: '6px' }}>↗ 15% vs last month</p>
-        </div>
-        <div style={{ borderRight: '1px solid rgba(255,255,255,0.1)' }}>
-          <p style={{ color: '#fca5a5', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>Highest Risk Crop</p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-             <FiAlertTriangle size={24} color="#fca5a5" />
-             <h3 style={{ fontSize: '26px', fontWeight: '800' }}>Onion</h3>
-          </div>
-          <p style={{ fontSize: '11px', color: '#fca5a5', marginTop: '6px' }}>↘ 5% vs last month</p>
-        </div>
-        <div>
-          <p style={{ color: '#fde047', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>System Risk Level</p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-             <FiActivity size={24} color="#fde047" />
-             <h3 style={{ fontSize: '26px', fontWeight: '800' }}>Medium</h3>
-          </div>
-          <p style={{ fontSize: '11px', color: '#fde047', marginTop: '6px' }}>✦ Stable</p>
-        </div>
-      </section>
-
       {/* Charts & Activity Row */}
       <div className="dashboard-row two-columns" style={{ marginBottom: '24px' }}>
         <div className="info-card" style={{ padding: '24px' }}>
@@ -200,27 +189,29 @@ const DashboardPage = () => {
             <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '18px' }}>
               <FiTrendingUp color="#2E7D32" /> User Growth & Activity
             </h3>
-            <div style={{ position: 'relative' }}>
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
               <select 
                 value={chartFilter}
                 onChange={(e) => setChartFilter(e.target.value)}
                 style={{ 
-                  background: '#f8fafc', 
-                  padding: '6px 32px 6px 12px', 
-                  borderRadius: '8px', 
-                  fontSize: '12px', 
+                  background: '#f1f5f9', 
+                  padding: '8px 36px 8px 16px', 
+                  borderRadius: '10px', 
+                  fontSize: '13px', 
                   border: '1px solid #e2e8f0',
                   appearance: 'none',
                   cursor: 'pointer',
-                  fontWeight: '600',
-                  color: '#475569',
-                  outline: 'none'
+                  fontWeight: '700',
+                  color: '#1e293b',
+                  outline: 'none',
+                  transition: 'all 0.2s'
                 }}
+                className="chart-filter-select"
               >
-                <option value="Monthly">Monthly</option>
-                <option value="Daily">Daily</option>
+                <option value="Monthly">Monthly View</option>
+                <option value="Daily">Daily View</option>
               </select>
-              <FiChevronDown style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: '#64748b' }} />
+              <FiChevronDown style={{ position: 'absolute', right: '12px', pointerEvents: 'none', color: '#64748b' }} />
             </div>
           </div>
           
@@ -324,7 +315,7 @@ const DashboardPage = () => {
                   <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: d.color }} />
                   <span style={{ fontWeight: '600', color: '#475569' }}>{d.name}</span>
                 </div>
-                <span style={{ fontWeight: '800', color: '#1e293b' }}>{d.value} ({Math.round(d.value/8*100)}%)</span>
+                <span style={{ fontWeight: '800', color: '#1e293b' }}>{d.value} ({stats.diseases > 0 ? Math.round(d.value / stats.diseases * 100) : 0}%)</span>
               </div>
             ))}
           </div>

@@ -222,9 +222,9 @@ const GrowingStepsPage = () => {
       </div>
 
       <div className="premium-card-list">
-        <div className="card-header-row" style={{ margin: 0, padding: '0 24px' }}>
-          <h3>All Growing Steps</h3>
-          <span className="record-count">{filteredCrops.length} crop records</span>
+        <div className="card-header-row" style={{ margin: '0 0 24px 0', padding: '0' }}>
+          <h3>Crop-wise Growing Steps</h3>
+          <span className="record-count">{filteredCrops.length} crops found</span>
         </div>
 
         {loading ? (
@@ -232,97 +232,83 @@ const GrowingStepsPage = () => {
         ) : filteredCrops.length === 0 ? (
           <div className="empty-state">No growing step records found.</div>
         ) : (
-          <>
-            {/* Table Header Labels */}
-            <div className="premium-card" style={{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0 24px', marginBottom: '-10px', gridTemplateColumns: '160px 1.2fr 0.8fr 1.2fr 1.8fr 120px' }}>
-              <div className="header-label" style={{ justifyContent: 'center' }}>Crop Image</div>
-              <div className="header-label">Crop Name</div>
-              <div className="header-label" style={{ justifyContent: 'center' }}>Step</div>
-              <div className="header-label">Step Title</div>
-              <div className="header-label">Description</div>
-              <div className="header-label" style={{ justifyContent: 'center' }}>Actions</div>
-            </div>
-
-            {filteredCrops.map((crop) => {
-              const steps = crop.crop_growing_steps || [];
-              
-              if (steps.length === 0) return (
-                <div key={crop.id} className="premium-card" style={{ gridTemplateColumns: '160px 1.2fr 1fr' }}>
-                  <div style={{ display: 'flex', justifyContent: 'center' }}>
-                    {crop.image_url ? (
-                      <img src={crop.image_url} alt={crop.crop_name_en} className="premium-card-image" />
-                    ) : (
-                      <div className="premium-card-placeholder"><FiImage size={32} /></div>
-                    )}
+          filteredCrops.map((crop) => {
+            const steps = crop.crop_growing_steps || [];
+            
+            return (
+              <div key={crop.id} className="grouped-records-container">
+                {/* Crop Header */}
+                <div className="grouped-records-header">
+                  {crop.image_url ? (
+                    <img src={crop.image_url} alt={crop.crop_name_en} className="grouped-records-crop-img" />
+                  ) : (
+                    <div className="grouped-records-crop-img" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f1f5f9', color: '#94a3b8' }}>
+                      <FiImage size={32} />
+                    </div>
+                  )}
+                  <div className="grouped-records-crop-info">
+                    <h4>{crop.crop_name_en}</h4>
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                      <div className="lang-item"><span className="lang-tag si">SI</span><span className="lang-value">{crop.crop_name_si || "-"}</span></div>
+                      <div className="lang-item"><span className="lang-tag ta">TA</span><span className="lang-value">{crop.crop_name_ta || "-"}</span></div>
+                    </div>
                   </div>
-                  <div className="lang-group">
-                    <h4 className="premium-card-title">{crop.crop_name_en || "-"}</h4>
-                    <div className="lang-item"><span className="lang-tag en">EN</span><span className="lang-value">{crop.crop_name_en || "-"}</span></div>
-                    <div className="lang-item"><span className="lang-tag si">SI</span><span className="lang-value">{crop.crop_name_si || "-"}</span></div>
-                    <div className="lang-item"><span className="lang-tag ta">TA</span><span className="lang-value">{crop.crop_name_ta || "-"}</span></div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', color: '#94a3b8', fontStyle: 'italic' }}>
-                    No steps added yet
-                  </div>
-                </div>
-              );
-
-              return steps.map((step, idx) => (
-                <div key={step.id || `${crop.id}-${idx}`} className="premium-card" style={{ gridTemplateColumns: '160px 1.2fr 0.8fr 1.2fr 1.8fr 120px' }}>
-                  {/* Image */}
-                  <div style={{ display: 'flex', justifyContent: 'center' }}>
-                    {idx === 0 ? (
-                      crop.image_url ? (
-                        <img src={crop.image_url} alt={crop.crop_name_en} className="premium-card-image" />
-                      ) : (
-                        <div className="premium-card-placeholder"><FiImage size={32} /></div>
-                      )
-                    ) : <div style={{ width: '160px' }}></div>}
-                  </div>
-
-                  {/* Crop Name */}
-                  <div className="lang-group">
-                    {idx === 0 ? (
-                      <>
-                        <h4 className="premium-card-title">{crop.crop_name_en || "-"}</h4>
-                        <div className="lang-item"><span className="lang-tag en">EN</span><span className="lang-value">{crop.crop_name_en || "-"}</span></div>
-                        <div className="lang-item"><span className="lang-tag si">SI</span><span className="lang-value">{crop.crop_name_si || "-"}</span></div>
-                        <div className="lang-item"><span className="lang-tag ta">TA</span><span className="lang-value">{crop.crop_name_ta || "-"}</span></div>
-                      </>
-                    ) : null}
-                  </div>
-
-                  {/* Step Number */}
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                    <span style={{ background: '#e6f7ee', color: '#16a34a', padding: '8px 16px', borderRadius: '12px', fontWeight: '800', fontSize: '13px' }}>
-                      STEP {idx + 1}
+                  <div style={{ marginLeft: 'auto' }}>
+                    <span className="record-count" style={{ background: '#e2e8f0', padding: '6px 12px', borderRadius: '12px', fontWeight: '700', color: '#475569' }}>
+                      {steps.length} Steps
                     </span>
                   </div>
-
-                  {/* Step Title */}
-                  <div className="lang-group">
-                    <h4 className="premium-card-title" style={{ color: '#16a34a' }}>{step.step_title_en || "-"}</h4>
-                    <div className="lang-item"><span className="lang-tag en">EN</span><span className="lang-value">{step.step_title_en || "-"}</span></div>
-                    <div className="lang-item"><span className="lang-tag si">SI</span><span className="lang-value">{step.step_title_si || "-"}</span></div>
-                    <div className="lang-item"><span className="lang-tag ta">TA</span><span className="lang-value">{step.step_title_ta || "-"}</span></div>
-                  </div>
-
-                  {/* Description */}
-                  <div className="guide-section">
-                    <div className="guide-item"><span className="lang-tag en">EN</span><div className="guide-content">{step.step_description_en || "-"}</div></div>
-                    <div className="guide-item"><span className="lang-tag si">SI</span><div className="guide-content">{step.step_description_si || "-"}</div></div>
-                    <div className="guide-item"><span className="lang-tag ta">TA</span><div className="guide-content">{step.step_description_ta || "-"}</div></div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="action-group" style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
-                    <button className="btn-outline-action edit" onClick={() => openEditModal(crop, idx)} title="Edit"><FiEdit2 size={16} /></button>
-                    <button className="btn-outline-action delete" onClick={() => deleteStep(step.id)} title="Delete"><FiTrash2 size={16} /></button>
-                  </div>
                 </div>
-              ));
-            })}
-          </>
+
+                {/* Steps Table */}
+                {steps.length > 0 ? (
+                  <table className="grouped-records-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: '100px' }}>Step</th>
+                        <th style={{ width: '25%' }}>Title</th>
+                        <th>Description</th>
+                        <th style={{ width: '120px', textAlign: 'center' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {steps.map((step, idx) => (
+                        <tr key={step.id}>
+                          <td>
+                            <span className="step-num-badge">STEP {idx + 1}</span>
+                          </td>
+                          <td>
+                            <div className="lang-group">
+                              <strong style={{ color: '#16a34a', display: 'block', marginBottom: '4px' }}>{step.step_title_en}</strong>
+                              <div className="lang-item"><span className="lang-tag si">SI</span><span className="lang-value">{step.step_title_si || "-"}</span></div>
+                              <div className="lang-item"><span className="lang-tag ta">TA</span><span className="lang-value">{step.step_title_ta || "-"}</span></div>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="guide-section" style={{ border: 'none', padding: 0 }}>
+                              <div className="guide-item"><span className="lang-tag en">EN</span><div className="guide-content" style={{ fontSize: '13px' }}>{step.step_description_en}</div></div>
+                              <div className="guide-item"><span className="lang-tag si">SI</span><div className="guide-content" style={{ fontSize: '13px' }}>{step.step_description_si}</div></div>
+                              <div className="guide-item"><span className="lang-tag ta">TA</span><div className="guide-content" style={{ fontSize: '13px' }}>{step.step_description_ta}</div></div>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="grouped-records-actions">
+                              <button className="btn-outline-action edit" onClick={() => openEditModal(crop, idx)} title="Edit"><FiEdit2 size={16} /></button>
+                              <button className="btn-outline-action delete" onClick={() => deleteStep(step.id)} title="Delete"><FiTrash2 size={16} /></button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <div style={{ padding: '30px', textAlign: 'center', color: '#94a3b8', fontStyle: 'italic' }}>
+                    No growing steps added for this crop yet.
+                  </div>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
 

@@ -459,17 +459,15 @@ const CropsPage = () => {
         ) : (
           <>
             {/* Table Header Labels */}
-            <div className="premium-card" style={{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0 24px', marginBottom: '-10px', gridTemplateColumns: '160px 1fr 1.5fr 0.8fr 0.8fr 120px' }}>
+            <div className="premium-card" style={{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0 24px', marginBottom: '-10px', gridTemplateColumns: '160px 1.2fr 2.5fr 120px' }}>
               <div className="header-label" style={{ justifyContent: 'center' }}>Image</div>
               <div className="header-label">Crop Information</div>
               <div className="header-label">Cultivation Guide</div>
-              <div className="header-label" style={{ justifyContent: 'center' }}>Steps</div>
-              <div className="header-label" style={{ justifyContent: 'center' }}>Diseases</div>
               <div className="header-label" style={{ justifyContent: 'center' }}>Actions</div>
             </div>
 
             {filteredCrops.map((item) => (
-              <div key={item.id} className="premium-card" style={{ gridTemplateColumns: '160px 1fr 1.5fr 0.8fr 0.8fr 120px' }}>
+              <div key={item.id} className="premium-card" style={{ gridTemplateColumns: '160px 1.2fr 2.5fr 120px' }}>
                 {/* Image */}
                 <div style={{ display: 'flex', justifyContent: 'center' }}>
                   {item.image_url ? (
@@ -524,32 +522,6 @@ const CropsPage = () => {
                         <div><strong>W:</strong> {item.watering_ta || "-"}</div>
                       </div>
                    </div>
-                </div>
-
-                {/* Growing Steps */}
-                <div className="stat-group" style={{ textAlign: 'center' }}>
-                  <div className="stat-item">
-                    <strong>EN:</strong> <span>{item.steps?.filter(s => s.step_title_en?.trim()).length || 0}</span>
-                  </div>
-                  <div className="stat-item">
-                    <strong>SI:</strong> <span>{item.steps?.filter(s => s.step_title_si?.trim()).length || 0}</span>
-                  </div>
-                  <div className="stat-item">
-                    <strong>TA:</strong> <span>{item.steps?.filter(s => s.step_title_ta?.trim()).length || 0}</span>
-                  </div>
-                </div>
-
-                {/* Diseases */}
-                <div className="stat-group" style={{ textAlign: 'center' }}>
-                  <div className="stat-item">
-                    <strong>EN:</strong> <span>{item.diseases?.filter(d => d.disease_name_en?.trim()).length || 0}</span>
-                  </div>
-                  <div className="stat-item">
-                    <strong>SI:</strong> <span>{item.diseases?.filter(d => d.disease_name_si?.trim()).length || 0}</span>
-                  </div>
-                  <div className="stat-item">
-                    <strong>TA:</strong> <span>{item.diseases?.filter(d => d.disease_name_ta?.trim()).length || 0}</span>
-                  </div>
                 </div>
 
                 {/* Actions */}
