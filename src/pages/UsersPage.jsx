@@ -16,6 +16,7 @@ const UsersPage = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [lastUpdatedId, setLastUpdatedId] = useState(null);
 
   const [showForm, setShowForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -29,8 +30,8 @@ const UsersPage = () => {
 
   const [formData, setFormData] = useState(initialForm);
 
-  const fetchUsers = async () => {
-    setLoading(true);
+  const fetchUsers = async (silent = false) => {
+    if (!silent) setLoading(true);
 
     const { data, error } = await supabase
       .from("profiles")
@@ -41,12 +42,19 @@ const UsersPage = () => {
       setUsers(data || []);
     }
 
-    setLoading(false);
+    if (!silent) setLoading(false);
   };
 
   useEffect(() => {
     fetchUsers();
   }, []);
+
+  useEffect(() => {
+    if (lastUpdatedId) {
+      const timer = setTimeout(() => setLastUpdatedId(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [lastUpdatedId]);
 
   const districtOptions = useMemo(() => {
     const districts = users
@@ -73,6 +81,10 @@ const UsersPage = () => {
       return matchesSearch && matchesRole && matchesDistrict;
     });
   }, [users, searchTerm, roleFilter, districtFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, roleFilter, districtFilter]);
 
   const resetForm = () => {
     setFormData(initialForm);
@@ -136,7 +148,8 @@ const UsersPage = () => {
         alert("Failed to update user");
       } else {
         closeModal();
-        fetchUsers();
+        setLastUpdatedId(editingUser.id);
+        fetchUsers(true);
       }
     } else {
       alert(
@@ -232,7 +245,7 @@ const UsersPage = () => {
             </div>
 
             {filteredUsers.slice((currentPage-1)*itemsPerPage, currentPage*itemsPerPage).map((item) => (
-              <div key={item.id} className="premium-card" style={{ gridTemplateColumns: '2fr 1.2fr 1.2fr 1.2fr 1fr 1.2fr 120px' }}>
+              <div key={item.id} className={`premium-card ${lastUpdatedId === item.id ? 'highlight-updated' : ''}`} style={{ gridTemplateColumns: '2fr 1.2fr 1.2fr 1.2fr 1fr 1.2fr 120px' }}>
                 {/* User Info */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                   <div className="user-avatar-circle" style={{ background: item.role === 'admin' ? '#fef3c7' : '#f0fdf4', color: item.role === 'admin' ? '#d97706' : '#16a34a' }}>

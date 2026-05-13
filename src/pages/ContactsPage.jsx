@@ -29,6 +29,8 @@ const ContactsPage = () => {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [districtFilter, setDistrictFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
 
   const [formData, setFormData] = useState(initialForm);
   const [openSection, setOpenSection] = useState("en");
@@ -78,6 +80,10 @@ const ContactsPage = () => {
       return matchesSearch && matchesDistrict;
     });
   }, [contacts, searchTerm, districtFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, districtFilter]);
 
   const resetForm = () => {
     setFormData(initialForm);
@@ -272,7 +278,7 @@ const ContactsPage = () => {
               <div className="header-label" style={{ justifyContent: 'center' }}>Actions</div>
             </div>
 
-            {filteredContacts.map((item) => (
+            {filteredContacts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((item) => (
               <div key={item.id} className="premium-card" style={{ gridTemplateColumns: '1.5fr 1fr 1fr 1.2fr 120px' }}>
                 {/* Office Name and Translations */}
                 <div className="lang-group">
@@ -317,6 +323,48 @@ const ContactsPage = () => {
                 </div>
               </div>
             ))}
+            
+            <div className="pagination-footer" style={{ marginTop: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 24px 24px' }}>
+               <div style={{ fontSize: '13px', color: '#64748b' }}>
+                 Showing {Math.min(filteredContacts.length, (currentPage - 1) * itemsPerPage + 1)} to {Math.min(currentPage * itemsPerPage, filteredContacts.length)} of {filteredContacts.length} contacts
+               </div>
+               <div className="pagination-controls" style={{ display: 'flex', gap: '8px' }}>
+                 <button 
+                   className="page-btn" 
+                   disabled={currentPage === 1} 
+                   onClick={() => setCurrentPage(prev => prev - 1)}
+                   style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#fff', cursor: currentPage === 1 ? 'not-allowed' : 'pointer' }}
+                 >
+                   <FiChevronRight style={{ transform: 'rotate(180deg)' }} />
+                 </button>
+                 {[...Array(Math.ceil(filteredContacts.length / itemsPerPage))].map((_, i) => (
+                   <button 
+                     key={i} 
+                     className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
+                     onClick={() => setCurrentPage(i + 1)}
+                     style={{ 
+                       padding: '8px 14px', 
+                       borderRadius: '8px', 
+                       border: '1px solid #e2e8f0', 
+                       background: currentPage === i + 1 ? '#16a34a' : '#fff', 
+                       color: currentPage === i + 1 ? '#fff' : '#1f2937',
+                       fontWeight: '600',
+                       cursor: 'pointer'
+                     }}
+                   >
+                     {i + 1}
+                   </button>
+                 ))}
+                 <button 
+                   className="page-btn" 
+                   disabled={currentPage === Math.ceil(filteredContacts.length / itemsPerPage)} 
+                   onClick={() => setCurrentPage(prev => prev + 1)}
+                   style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#fff', cursor: currentPage === Math.ceil(filteredContacts.length / itemsPerPage) ? 'not-allowed' : 'pointer' }}
+                 >
+                   <FiChevronRight />
+                 </button>
+               </div>
+            </div>
           </>
         )}
       </div>

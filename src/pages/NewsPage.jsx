@@ -9,7 +9,8 @@ import {
   FiUpload,
   FiX,
   FiEye,
-  FiCheckCircle
+  FiCheckCircle,
+  FiChevronRight
 } from "react-icons/fi";
 import { MdOutlinePublishedWithChanges } from "react-icons/md";
 
@@ -29,20 +30,23 @@ const NewsPage = () => {
   const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [lastUpdatedId, setLastUpdatedId] = useState(null);
 
   const [showForm, setShowForm] = useState(false);
   const [editingNews, setEditingNews] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
 
   const [formData, setFormData] = useState(initialForm);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
   const [activeLangs, setActiveLangs] = useState({});
 
-  const fetchNews = async () => {
-    setLoading(true);
+  const fetchNews = async (silent = false) => {
+    if (!silent) setLoading(true);
 
     const { data, error } = await supabase
       .from("news")
@@ -55,13 +59,19 @@ const NewsPage = () => {
     } else {
       setNews(data || []);
     }
-
-    setLoading(false);
+    if (!silent) setLoading(false);
   };
 
   useEffect(() => {
     fetchNews();
   }, []);
+
+  useEffect(() => {
+    if (lastUpdatedId) {
+      const timer = setTimeout(() => setLastUpdatedId(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [lastUpdatedId]);
 
   const filteredNews = useMemo(() => {
     return news.filter((item) => {
@@ -75,6 +85,10 @@ const NewsPage = () => {
       return matchesSearch && matchesStatus;
     });
   }, [news, searchTerm, statusFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter]);
 
   const resetFormState = () => {
     setEditingNews(null);
@@ -208,6 +222,7 @@ const NewsPage = () => {
 
       console.log("Saving payload:", payload);
 
+      let resultId = editingNews?.id;
       if (editingNews) {
         const { error } = await supabase
           .from("news")
@@ -222,16 +237,18 @@ const NewsPage = () => {
           throw new Error(error.message || "Failed to update news");
         }
       } else {
-        const { error } = await supabase.from("news").insert([payload]);
+        const { data, error } = await supabase.from("news").insert([payload]).select().single();
 
         if (error) {
           console.error("Insert news error:", error);
           throw new Error(error.message || "Failed to add news");
         }
+        if (data) resultId = data.id;
       }
 
       closeModal();
-      fetchNews();
+      setLastUpdatedId(resultId);
+      fetchNews(true);
     } catch (err) {
       console.error(err);
       alert(err.message || "Something went wrong while saving news");
@@ -346,8 +363,8 @@ const NewsPage = () => {
               <div className="header-label" style={{ justifyContent: 'center' }}>Actions</div>
             </div>
 
-            {filteredNews.map((item) => (
-              <div key={item.id} className="premium-card" style={{ gridTemplateColumns: '160px 1.5fr 1fr 1fr 1fr 140px' }}>
+            {filteredNews.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((item) => (
+              <div key={item.id} className={`premium-card ${lastUpdatedId === item.id ? 'highlight-updated' : ''}`} style={{ gridTemplateColumns: '160px 1.5fr 1fr 1fr 1fr 140px' }}>
                 {/* Image */}
                 <div style={{ display: 'flex', justifyContent: 'center' }}>
                   {item.image_url ? (
@@ -404,6 +421,48 @@ const NewsPage = () => {
                 </div>
               </div>
             ))}
+            
+            <div className="pagination-footer" style={{ marginTop: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 24px 24px' }}>
+               <div style={{ fontSize: '13px', color: '#64748b' }}>
+                 Showing {Math.min(filteredNews.length, (currentPage - 1) * itemsPerPage + 1)} to {Math.min(currentPage * itemsPerPage, filteredNews.length)} of {filteredNews.length} articles
+               </div>
+               <div className="pagination-controls" style={{ display: 'flex', gap: '8px' }}>
+                 <button 
+                   className="page-btn" 
+                   disabled={currentPage === 1} 
+                   onClick={() => setCurrentPage(prev => prev - 1)}
+                   style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#fff', cursor: currentPage === 1 ? 'not-allowed' : 'pointer' }}
+                 >
+                   <FiChevronRight style={{ transform: 'rotate(180deg)' }} />
+                 </button>
+                 {[...Array(Math.ceil(filteredNews.length / itemsPerPage))].map((_, i) => (
+                   <button 
+                     key={i} 
+                     className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
+                     onClick={() => setCurrentPage(i + 1)}
+                     style={{ 
+                       padding: '8px 14px', 
+                       borderRadius: '8px', 
+                       border: '1px solid #e2e8f0', 
+                       background: currentPage === i + 1 ? '#16a34a' : '#fff', 
+                       color: currentPage === i + 1 ? '#fff' : '#1f2937',
+                       fontWeight: '600',
+                       cursor: 'pointer'
+                     }}
+                   >
+                     {i + 1}
+                   </button>
+                 ))}
+                 <button 
+                   className="page-btn" 
+                   disabled={currentPage === Math.ceil(filteredNews.length / itemsPerPage)} 
+                   onClick={() => setCurrentPage(prev => prev + 1)}
+                   style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#fff', cursor: currentPage === Math.ceil(filteredNews.length / itemsPerPage) ? 'not-allowed' : 'pointer' }}
+                 >
+                   <FiChevronRight />
+                 </button>
+               </div>
+            </div>
           </>
         )}
       </div>

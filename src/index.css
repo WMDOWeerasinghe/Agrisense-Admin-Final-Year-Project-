@@ -2327,4 +2327,30 @@ background-image: url("https://images.unsplash.com/photo-1500937386664-56d1dfef3
   gap: 10px !important;
 }
 
+/* Highlighting updated items */
+.highlight-updated {
+  animation: highlightPulse 3s ease-out;
+  border: 2px solid #16a34a !important;
+  background-color: #f0fdf4 !important;
+}
+
+@keyframes highlightPulse {
+  0% {
+    background-color: #dcfce7;
+    border-color: #22c55e;
+    transform: scale(1.01);
+  }
+  20% {
+    background-color: #dcfce7;
+    border-color: #22c55e;
+    transform: scale(1.01);
+  }
+  100% {
+    background-color: transparent;
+    border-color: inherit;
+    transform: scale(1);
+  }
+}
+
+
 

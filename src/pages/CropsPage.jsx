@@ -30,10 +30,13 @@ const CropsPage = () => {
   const [crops, setCrops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [lastUpdatedId, setLastUpdatedId] = useState(null);
 
   const [showForm, setShowForm] = useState(false);
   const [editingCrop, setEditingCrop] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
 
   const [formData, setFormData] = useState(initialCropForm);
   
@@ -53,8 +56,8 @@ const CropsPage = () => {
   // Accordion state
   const [openSection, setOpenSection] = useState("en"); // "en", "si", "ta"
 
-  const fetchCrops = async () => {
-    setLoading(true);
+  const fetchCrops = async (silent = false) => {
+    if (!silent) setLoading(true);
     const { data: cropRows, error: cropError } = await supabase
       .from("crops")
       .select("*")
@@ -84,12 +87,19 @@ const CropsPage = () => {
     }));
 
     setCrops(merged);
-    setLoading(false);
+    if (!silent) setLoading(false);
   };
 
   useEffect(() => {
     fetchCrops();
   }, []);
+
+  useEffect(() => {
+    if (lastUpdatedId) {
+      const timer = setTimeout(() => setLastUpdatedId(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [lastUpdatedId]);
 
   const filteredCrops = useMemo(() => {
     return crops.filter((item) => {
@@ -102,6 +112,10 @@ const CropsPage = () => {
       );
     });
   }, [crops, searchTerm]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
 
   const resetForm = () => {
     setFormData(initialCropForm);
@@ -286,7 +300,8 @@ const CropsPage = () => {
       }
 
       closeModal();
-      fetchCrops();
+      setLastUpdatedId(cropId);
+      fetchCrops(true);
     } catch (err) {
       console.error(err);
       alert(err.message || "Something went wrong while saving crop");
@@ -459,15 +474,21 @@ const CropsPage = () => {
         ) : (
           <>
             {/* Table Header Labels */}
-            <div className="premium-card" style={{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0 24px', marginBottom: '-10px', gridTemplateColumns: '160px 1.2fr 2.5fr 120px' }}>
+            <div className="premium-card" style={{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0 24px', marginBottom: '-10px', gridTemplateColumns: '160px 1fr 1.2fr 1.5fr 1.5fr 120px' }}>
               <div className="header-label" style={{ justifyContent: 'center' }}>Image</div>
               <div className="header-label">Crop Information</div>
+              <div className="header-label">Description</div>
               <div className="header-label">Cultivation Guide</div>
+              <div className="header-label">Growing Steps</div>
               <div className="header-label" style={{ justifyContent: 'center' }}>Actions</div>
             </div>
 
-            {filteredCrops.map((item) => (
-              <div key={item.id} className="premium-card" style={{ gridTemplateColumns: '160px 1.2fr 2.5fr 120px' }}>
+            {filteredCrops.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((item) => (
+              <div 
+                key={item.id} 
+                className={`premium-card ${lastUpdatedId === item.id ? 'highlight-updated' : ''}`} 
+                style={{ gridTemplateColumns: '160px 1fr 1.2fr 1.5fr 1.5fr 120px' }}
+              >
                 {/* Image */}
                 <div style={{ display: 'flex', justifyContent: 'center' }}>
                   {item.image_url ? (
@@ -493,6 +514,28 @@ const CropsPage = () => {
                   <div className="lang-item">
                     <span className="lang-tag ta">TA</span>
                     <span className="lang-value">{item.crop_name_ta || "-"}</span>
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div className="lang-group">
+                  <div className="lang-item">
+                    <span className="lang-tag en">EN</span>
+                    <span className="lang-value" style={{ fontSize: '13px', lineHeight: '1.4', display: '-webkit-box', WebkitLineClamp: '3', WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                      {item.description_en || item.description || "-"}
+                    </span>
+                  </div>
+                  <div className="lang-item">
+                    <span className="lang-tag si">SI</span>
+                    <span className="lang-value" style={{ fontSize: '13px', lineHeight: '1.4', display: '-webkit-box', WebkitLineClamp: '3', WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                      {item.description_si || "-"}
+                    </span>
+                  </div>
+                  <div className="lang-item">
+                    <span className="lang-tag ta">TA</span>
+                    <span className="lang-value" style={{ fontSize: '13px', lineHeight: '1.4', display: '-webkit-box', WebkitLineClamp: '3', WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                      {item.description_ta || "-"}
+                    </span>
                   </div>
                 </div>
 
@@ -524,6 +567,23 @@ const CropsPage = () => {
                    </div>
                 </div>
 
+                {/* Growing Steps */}
+                <div className="steps-preview-column" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {item.steps && item.steps.length > 0 ? (
+                    <div className="steps-list" style={{ fontSize: '12px', color: '#475569' }}>
+                      {item.steps.slice(0, 3).map((step, idx) => (
+                        <div key={step.id} style={{ marginBottom: '4px', display: 'flex', gap: '6px' }}>
+                          <span style={{ color: '#16a34a', fontWeight: '800' }}>{idx + 1}.</span>
+                          <span style={{ fontWeight: '600', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{step.step_title_en}</span>
+                        </div>
+                      ))}
+                      {item.steps.length > 3 && <div style={{ fontSize: '11px', color: '#94a3b8', fontStyle: 'italic', marginLeft: '16px' }}>+ {item.steps.length - 3} more steps</div>}
+                    </div>
+                  ) : (
+                    <span style={{ color: '#94a3b8', fontSize: '12px', fontStyle: 'italic' }}>No steps added</span>
+                  )}
+                </div>
+
                 {/* Actions */}
                 <div className="action-group" style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
                   <button className="btn-outline-action edit" onClick={() => openEditModal(item)} title="Edit">
@@ -536,14 +596,46 @@ const CropsPage = () => {
               </div>
             ))}
 
-            <div className="pagination">
-               <button className="pagination-btn"><FiChevronRight style={{ transform: 'rotate(180deg)' }} /></button>
-               <button className="pagination-btn active">1</button>
-               <button className="pagination-btn">2</button>
-               <button className="pagination-btn">3</button>
-               <span style={{ color: '#94a3b8' }}>...</span>
-               <button className="pagination-btn">6</button>
-               <button className="pagination-btn"><FiChevronRight /></button>
+            <div className="pagination-footer" style={{ marginTop: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 24px 24px' }}>
+               <div style={{ fontSize: '13px', color: '#64748b' }}>
+                 Showing {Math.min(filteredCrops.length, (currentPage - 1) * itemsPerPage + 1)} to {Math.min(currentPage * itemsPerPage, filteredCrops.length)} of {filteredCrops.length} records
+               </div>
+               <div className="pagination-controls" style={{ display: 'flex', gap: '8px' }}>
+                 <button 
+                   className="page-btn" 
+                   disabled={currentPage === 1} 
+                   onClick={() => setCurrentPage(prev => prev - 1)}
+                   style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#fff', cursor: currentPage === 1 ? 'not-allowed' : 'pointer' }}
+                 >
+                   <FiChevronRight style={{ transform: 'rotate(180deg)' }} />
+                 </button>
+                 {[...Array(Math.ceil(filteredCrops.length / itemsPerPage))].map((_, i) => (
+                   <button 
+                     key={i} 
+                     className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
+                     onClick={() => setCurrentPage(i + 1)}
+                     style={{ 
+                       padding: '8px 14px', 
+                       borderRadius: '8px', 
+                       border: '1px solid #e2e8f0', 
+                       background: currentPage === i + 1 ? '#16a34a' : '#fff', 
+                       color: currentPage === i + 1 ? '#fff' : '#1f2937',
+                       fontWeight: '600',
+                       cursor: 'pointer'
+                     }}
+                   >
+                     {i + 1}
+                   </button>
+                 ))}
+                 <button 
+                   className="page-btn" 
+                   disabled={currentPage === Math.ceil(filteredCrops.length / itemsPerPage)} 
+                   onClick={() => setCurrentPage(prev => prev + 1)}
+                   style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#fff', cursor: currentPage === Math.ceil(filteredCrops.length / itemsPerPage) ? 'not-allowed' : 'pointer' }}
+                 >
+                   <FiChevronRight />
+                 </button>
+               </div>
             </div>
           </>
         )}

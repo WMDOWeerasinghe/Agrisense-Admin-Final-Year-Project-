@@ -15,6 +15,7 @@ const DiseasesPage = () => {
   const [crops, setCrops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [lastUpdatedId, setLastUpdatedId] = useState(null);
 
   const [showForm, setShowForm] = useState(false);
   const [editingCropId, setEditingCropId] = useState(null);
@@ -23,12 +24,14 @@ const DiseasesPage = () => {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [severityFilter, setSeverityFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
 
   const [formData, setFormData] = useState(initialForm);
   const [openSection, setOpenSection] = useState("en");
 
-  const fetchDiseases = async () => {
-    setLoading(true);
+  const fetchDiseases = async (silent = false) => {
+    if (!silent) setLoading(true);
 
     const { data, error } = await supabase
       .from("crops")
@@ -54,13 +57,19 @@ const DiseasesPage = () => {
     } else {
       setCrops(data || []);
     }
-
-    setLoading(false);
+    if (!silent) setLoading(false);
   };
 
   useEffect(() => {
     fetchDiseases();
   }, []);
+
+  useEffect(() => {
+    if (lastUpdatedId) {
+      const timer = setTimeout(() => setLastUpdatedId(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [lastUpdatedId]);
 
   const filteredCrops = useMemo(() => {
     return crops.filter((crop) => {
@@ -74,6 +83,10 @@ const DiseasesPage = () => {
       return matchesSearch;
     });
   }, [crops, searchTerm]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
 
   const resetForm = () => {
     setFormData(initialForm);
@@ -152,14 +165,16 @@ const DiseasesPage = () => {
       treatment_ta: formData.treatment_ta,
     };
     
+    let resultId = editingDiseaseId;
     let error;
     if (editingDiseaseId) {
       const res = await supabase.from('crop_diseases').update(payload).eq('id', editingDiseaseId);
       error = res.error;
     } else {
       payload.crop_id = formData.crop_id;
-      const res = await supabase.from('crop_diseases').insert([payload]);
-      error = res.error;
+      const { data, error: insertError } = await supabase.from('crop_diseases').insert([payload]).select().single();
+      error = insertError;
+      if (data) resultId = data.id;
     }
 
     setSubmitting(false);
@@ -168,7 +183,8 @@ const DiseasesPage = () => {
        alert(`Failed to ${editingDiseaseId ? 'update' : 'add'} disease: ` + error.message);
     } else {
        closeModal();
-       fetchDiseases();
+       setLastUpdatedId(resultId);
+       fetchDiseases(true);
     }
   };
 
@@ -276,10 +292,9 @@ const DiseasesPage = () => {
 
         {loading ? (
           <div className="empty-state">Loading disease data...</div>
-        ) : filteredCrops.length === 0 ? (
-          <div className="empty-state">No disease records found.</div>
         ) : (
-          filteredCrops.map((crop) => {
+          <>
+          {filteredCrops.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((crop) => {
             const diseases = crop.crop_diseases || [];
             
             return (
@@ -321,7 +336,7 @@ const DiseasesPage = () => {
                     </thead>
                     <tbody>
                       {diseases.map((disease, idx) => (
-                        <tr key={disease.id}>
+                        <tr key={disease.id} className={lastUpdatedId === disease.id ? 'highlight-updated' : ''}>
                           <td>
                             <div className="lang-group">
                               <strong style={{ color: '#dc2626', display: 'block', marginBottom: '4px' }}>{disease.disease_name_en}</strong>
@@ -365,7 +380,50 @@ const DiseasesPage = () => {
                 )}
               </div>
             );
-          })
+          })}
+          
+          <div className="pagination-footer" style={{ marginTop: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 0 24px' }}>
+             <div style={{ fontSize: '13px', color: '#64748b' }}>
+               Showing {Math.min(filteredCrops.length, (currentPage - 1) * itemsPerPage + 1)} to {Math.min(currentPage * itemsPerPage, filteredCrops.length)} of {filteredCrops.length} crops
+             </div>
+             <div className="pagination-controls" style={{ display: 'flex', gap: '8px' }}>
+               <button 
+                 className="page-btn" 
+                 disabled={currentPage === 1} 
+                 onClick={() => setCurrentPage(prev => prev - 1)}
+                 style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#fff', cursor: currentPage === 1 ? 'not-allowed' : 'pointer' }}
+               >
+                 <FiChevronRight style={{ transform: 'rotate(180deg)' }} />
+               </button>
+               {[...Array(Math.ceil(filteredCrops.length / itemsPerPage))].map((_, i) => (
+                 <button 
+                   key={i} 
+                   className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
+                   onClick={() => setCurrentPage(i + 1)}
+                   style={{ 
+                     padding: '8px 14px', 
+                     borderRadius: '8px', 
+                     border: '1px solid #e2e8f0', 
+                     background: currentPage === i + 1 ? '#16a34a' : '#fff', 
+                     color: currentPage === i + 1 ? '#fff' : '#1f2937',
+                     fontWeight: '600',
+                     cursor: 'pointer'
+                   }}
+                 >
+                   {i + 1}
+                 </button>
+               ))}
+               <button 
+                 className="page-btn" 
+                 disabled={currentPage === Math.ceil(filteredCrops.length / itemsPerPage)} 
+                 onClick={() => setCurrentPage(prev => prev + 1)}
+                 style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#fff', cursor: currentPage === Math.ceil(filteredCrops.length / itemsPerPage) ? 'not-allowed' : 'pointer' }}
+               >
+                 <FiChevronRight />
+               </button>
+             </div>
+          </div>
+          </>
         )}
       </div>
 

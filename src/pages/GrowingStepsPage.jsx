@@ -1,32 +1,39 @@
 import { useEffect, useMemo, useState } from "react";
 import Layout from "../components/Layout";
 import { supabase } from "../lib/supabase";
-import { FiEdit2, FiSearch, FiTrash2, FiX, FiChevronDown, FiChevronRight, FiImage, FiList } from "react-icons/fi";
+import { FiEdit2, FiSearch, FiTrash2, FiX, FiChevronDown, FiChevronRight, FiImage, FiList, FiInfo, FiPlus } from "react-icons/fi";
 import { PiLeafFill } from "react-icons/pi";
+
+const initialStep = {
+  id: null,
+  title_en: "", desc_en: "",
+  title_si: "", desc_si: "",
+  title_ta: "", desc_ta: "",
+};
 
 const initialForm = {
   crop_id: "",
-  step_title_en: "", step_description_en: "",
-  step_title_si: "", step_description_si: "",
-  step_title_ta: "", step_description_ta: "",
 };
 
 const GrowingStepsPage = () => {
   const [crops, setCrops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [lastUpdatedId, setLastUpdatedId] = useState(null);
 
   const [showForm, setShowForm] = useState(false);
   const [editingCropId, setEditingCropId] = useState(null);
-  const [editingStepIndex, setEditingStepIndex] = useState(null);
-  const [editingStepId, setEditingStepId] = useState(null);
+  const [originalStepIds, setOriginalStepIds] = useState([]);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [formData, setFormData] = useState(initialForm);
+  const [steps, setSteps] = useState([{ ...initialStep }]);
   const [openSection, setOpenSection] = useState("en");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
 
-  const fetchSteps = async () => {
-    setLoading(true);
+  const fetchSteps = async (silent = false) => {
+    if (!silent) setLoading(true);
 
     const { data, error } = await supabase
       .from("crops")
@@ -55,13 +62,19 @@ const GrowingStepsPage = () => {
       }));
       setCrops(sortedData);
     }
-
-    setLoading(false);
+    if (!silent) setLoading(false);
   };
 
   useEffect(() => {
     fetchSteps();
   }, []);
+
+  useEffect(() => {
+    if (lastUpdatedId) {
+      const timer = setTimeout(() => setLastUpdatedId(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [lastUpdatedId]);
 
   const filteredCrops = useMemo(() => {
     return crops.filter((crop) => {
@@ -76,11 +89,15 @@ const GrowingStepsPage = () => {
     });
   }, [crops, searchTerm]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
   const resetForm = () => {
     setFormData(initialForm);
+    setSteps([{ ...initialStep }]);
     setEditingCropId(null);
-    setEditingStepIndex(null);
-    setEditingStepId(null);
+    setOriginalStepIds([]);
     setOpenSection("en");
   };
 
@@ -89,21 +106,21 @@ const GrowingStepsPage = () => {
     setShowForm(true);
   };
 
-  const openEditModal = (crop, stepIndex) => {
+  const openEditModal = (crop) => {
     setEditingCropId(crop.id);
-    setEditingStepIndex(stepIndex);
-
-    const s = crop.crop_growing_steps[stepIndex] || {};
-    setEditingStepId(s.id);
+    const cropSteps = crop.crop_growing_steps || [];
+    setOriginalStepIds(cropSteps.map(s => s.id));
 
     setFormData({
-      step_title_en: s.step_title_en || "",
-      step_description_en: s.step_description_en || "",
-      step_title_si: s.step_title_si || "",
-      step_description_si: s.step_description_si || "",
-      step_title_ta: s.step_title_ta || "",
-      step_description_ta: s.step_description_ta || "",
+      crop_id: crop.id,
     });
+    
+    setSteps(cropSteps.length > 0 ? cropSteps.map(s => ({ 
+      id: s.id,
+      title_en: s.step_title_en || "", desc_en: s.step_description_en || "",
+      title_si: s.step_title_si || "", desc_si: s.step_description_si || "",
+      title_ta: s.step_title_ta || "", desc_ta: s.step_description_ta || "",
+    })) : [{ ...initialStep }]);
     
     setShowForm(true);
   };
@@ -123,38 +140,57 @@ const GrowingStepsPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!editingStepId && !formData.crop_id) {
-       alert("Please select a crop.");
-       return;
-    }
-    
     setSubmitting(true);
-    const payload = {
-      step_title_en: formData.step_title_en,
-      step_title_si: formData.step_title_si,
-      step_title_ta: formData.step_title_ta,
-      step_description_en: formData.step_description_en,
-      step_description_si: formData.step_description_si,
-      step_description_ta: formData.step_description_ta,
-    };
     
-    let error;
-    if (editingStepId) {
-      const res = await supabase.from('crop_growing_steps').update(payload).eq('id', editingStepId);
-      error = res.error;
-    } else {
-      payload.crop_id = formData.crop_id;
-      const res = await supabase.from('crop_growing_steps').insert([payload]);
-      error = res.error;
-    }
+    try {
+      const currentStepIds = steps.map(s => s.id).filter(id => id !== null);
+      const idsToDelete = originalStepIds.filter(id => !currentStepIds.includes(id));
 
-    setSubmitting(false);
-    
-    if(error) {
-       alert(`Failed to ${editingStepId ? 'update' : 'add'} step: ` + error.message);
-    } else {
-       closeModal();
-       fetchSteps();
+      // 1. Delete removed steps
+      if (idsToDelete.length > 0) {
+        const { error: delError } = await supabase.from('crop_growing_steps').delete().in('id', idsToDelete);
+        if (delError) throw delError;
+      }
+
+      // 2. Prepare Payload
+      const validSteps = steps.filter(s => (s.title_en && s.title_en.trim()) || (s.title_si && s.title_si.trim()) || (s.title_ta && s.title_ta.trim()));
+      
+      if (validSteps.length === 0 && !editingCropId) {
+        alert("Please fill in at least one step title.");
+        setSubmitting(false);
+        return;
+      }
+
+      // 3. Upsert Logic
+      for (const s of validSteps) {
+        const payload = {
+          crop_id: editingCropId || formData.crop_id,
+          step_title_en: s.title_en || null,
+          step_description_en: s.desc_en || null,
+          step_title_si: s.title_si || null,
+          step_description_si: s.desc_si || null,
+          step_title_ta: s.title_ta || null,
+          step_description_ta: s.desc_ta || null,
+        };
+
+        if (s.id) {
+          // Update
+          const { error: updError } = await supabase.from('crop_growing_steps').update(payload).eq('id', s.id);
+          if (updError) throw updError;
+        } else {
+          // Insert
+          const { error: insError } = await supabase.from('crop_growing_steps').insert([payload]);
+          if (insError) throw insError;
+        }
+      }
+
+      closeModal();
+      setLastUpdatedId(editingCropId || formData.crop_id); // Use crop ID for highlight
+      fetchSteps(true);
+    } catch (error) {
+      alert(`Failed to save steps: ` + error.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -165,8 +201,14 @@ const GrowingStepsPage = () => {
     else fetchSteps();
   };
 
-  const renderSection = (langCode, langName) => {
-    const suffix = `_${langCode}`;
+  const deleteCropSteps = async (cropId) => {
+    if(!window.confirm("Are you sure you want to delete ALL growing steps for this crop?")) return;
+    const { error } = await supabase.from('crop_growing_steps').delete().eq('crop_id', cropId);
+    if(error) alert("Failed to delete steps");
+    else fetchSteps();
+  };
+
+  const renderLanguageSection = (langCode, langName, titleField, descField) => {
     const isOpen = openSection === langCode;
 
     return (
@@ -175,27 +217,65 @@ const GrowingStepsPage = () => {
           style={{ padding: '16px 20px', background: isOpen ? '#f0fdf4' : '#f9fafb', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', borderBottom: isOpen ? '1px solid #e5e7eb' : 'none' }}
           onClick={() => setOpenSection(isOpen ? null : langCode)}
         >
-          <h4 style={{ margin: 0, color: isOpen ? '#16a34a' : '#374151', fontSize: '16px', fontWeight: '600' }}>{langName}</h4>
+          <h4 style={{ margin: 0, color: isOpen ? '#16a34a' : '#374151', fontSize: '16px', fontWeight: '600' }}>{langName} Content</h4>
           {isOpen ? <FiChevronDown size={20} color="#16a34a" /> : <FiChevronRight size={20} color="#6b7280" />}
         </div>
         
         {isOpen && (
           <div style={{ padding: '24px', background: '#fff' }}>
-            <div className="news-form-grid disease-form">
-              <div className="form-group full-width">
-                <label>Step Title</label>
-                <input type="text" name={`step_title${suffix}`} value={formData[`step_title${suffix}`]} onChange={handleChange} />
-              </div>
-
-              <div className="form-group full-width">
-                <label>Step Description</label>
-                <textarea name={`step_description${suffix}`} value={formData[`step_description${suffix}`]} onChange={handleChange} rows="4" />
-              </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              {steps.map((step, idx) => (
+                <div key={idx} style={{ paddingBottom: idx !== steps.length - 1 ? '24px' : '0', borderBottom: idx !== steps.length - 1 ? '1px dashed #e2e8f0' : 'none', position: 'relative' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <span style={{ fontSize: '12px', fontWeight: '800', color: '#16a34a', textTransform: 'uppercase' }}>Step {idx + 1}</span>
+                    {steps.length > 1 && langCode === "en" && (
+                      <button type="button" onClick={() => removeStep(idx)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: '600' }}>
+                         <FiTrash2 size={14} /> Remove Step
+                      </button>
+                    )}
+                  </div>
+                  
+                  <div className="form-group" style={{ marginBottom: '16px' }}>
+                    <label style={{ fontSize: '14px', fontWeight: '600', color: '#334155' }}>Title</label>
+                    <input 
+                      type="text" 
+                      value={step[titleField] || ""} 
+                      onChange={(e) => updateStepField(idx, titleField, e.target.value)} 
+                      placeholder="Step title"
+                      style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label style={{ fontSize: '14px', fontWeight: '600', color: '#334155' }}>Description</label>
+                    <textarea 
+                      value={step[descField] || ""} 
+                      onChange={(e) => updateStepField(idx, descField, e.target.value)} 
+                      rows="3" 
+                      placeholder="Step detailed description..."
+                      style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e1', resize: 'vertical' }}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}
       </div>
     );
+  };
+
+  const updateStepField = (idx, field, value) => {
+    const newSteps = [...steps];
+    newSteps[idx] = { ...newSteps[idx], [field]: value };
+    setSteps(newSteps);
+  };
+
+  const addStepRow = () => {
+    setSteps([...steps, { ...initialStep }]);
+  };
+
+  const removeStep = (idx) => {
+    setSteps(steps.filter((_, i) => i !== idx));
   };
 
   return (
@@ -229,10 +309,9 @@ const GrowingStepsPage = () => {
 
         {loading ? (
           <div className="empty-state">Loading steps data...</div>
-        ) : filteredCrops.length === 0 ? (
-          <div className="empty-state">No growing step records found.</div>
         ) : (
-          filteredCrops.map((crop) => {
+          <>
+          {filteredCrops.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((crop) => {
             const steps = crop.crop_growing_steps || [];
             
             return (
@@ -273,7 +352,7 @@ const GrowingStepsPage = () => {
                     </thead>
                     <tbody>
                       {steps.map((step, idx) => (
-                        <tr key={step.id}>
+                        <tr key={step.id} className={lastUpdatedId === step.id ? 'highlight-updated' : ''}>
                           <td>
                             <span className="step-num-badge">STEP {idx + 1}</span>
                           </td>
@@ -292,10 +371,12 @@ const GrowingStepsPage = () => {
                             </div>
                           </td>
                           <td>
-                            <div className="grouped-records-actions">
-                              <button className="btn-outline-action edit" onClick={() => openEditModal(crop, idx)} title="Edit"><FiEdit2 size={16} /></button>
-                              <button className="btn-outline-action delete" onClick={() => deleteStep(step.id)} title="Delete"><FiTrash2 size={16} /></button>
-                            </div>
+                            {idx === 0 && (
+                             <div className="grouped-records-actions">
+                               <button className="btn-outline-action edit" onClick={() => openEditModal(crop)} title="Edit All Steps"><FiEdit2 size={16} /></button>
+                               <button className="btn-outline-action delete" onClick={() => deleteCropSteps(crop.id)} title="Delete All Steps"><FiTrash2 size={16} /></button>
+                             </div>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -308,7 +389,50 @@ const GrowingStepsPage = () => {
                 )}
               </div>
             );
-          })
+          })}
+          
+          <div className="pagination-footer" style={{ marginTop: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 0 24px' }}>
+             <div style={{ fontSize: '13px', color: '#64748b' }}>
+               Showing {Math.min(filteredCrops.length, (currentPage - 1) * itemsPerPage + 1)} to {Math.min(currentPage * itemsPerPage, filteredCrops.length)} of {filteredCrops.length} crops
+             </div>
+             <div className="pagination-controls" style={{ display: 'flex', gap: '8px' }}>
+               <button 
+                 className="page-btn" 
+                 disabled={currentPage === 1} 
+                 onClick={() => setCurrentPage(prev => prev - 1)}
+                 style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#fff', cursor: currentPage === 1 ? 'not-allowed' : 'pointer' }}
+               >
+                 <FiChevronRight style={{ transform: 'rotate(180deg)' }} />
+               </button>
+               {[...Array(Math.ceil(filteredCrops.length / itemsPerPage))].map((_, i) => (
+                 <button 
+                   key={i} 
+                   className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
+                   onClick={() => setCurrentPage(i + 1)}
+                   style={{ 
+                     padding: '8px 14px', 
+                     borderRadius: '8px', 
+                     border: '1px solid #e2e8f0', 
+                     background: currentPage === i + 1 ? '#16a34a' : '#fff', 
+                     color: currentPage === i + 1 ? '#fff' : '#1f2937',
+                     fontWeight: '600',
+                     cursor: 'pointer'
+                   }}
+                 >
+                   {i + 1}
+                 </button>
+               ))}
+               <button 
+                 className="page-btn" 
+                 disabled={currentPage === Math.ceil(filteredCrops.length / itemsPerPage)} 
+                 onClick={() => setCurrentPage(prev => prev + 1)}
+                 style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#fff', cursor: currentPage === Math.ceil(filteredCrops.length / itemsPerPage) ? 'not-allowed' : 'pointer' }}
+               >
+                 <FiChevronRight />
+               </button>
+             </div>
+          </div>
+          </>
         )}
       </div>
 
@@ -316,21 +440,22 @@ const GrowingStepsPage = () => {
         <div className="modal-overlay" style={{ overflowY: 'auto', padding: '40px 24px' }}>
           <div className="modal-card large" style={{ maxWidth: '800px', margin: 'auto' }}>
             <div className="modal-header">
-              <h3>Edit Growing Step</h3>
+               <h3>{editingCropId ? "Manage Cultivation Steps" : "Add Growing Steps"}</h3>
               <button className="modal-close-btn" onClick={closeModal}>
                 <FiX />
               </button>
             </div>
 
             <form onSubmit={handleSubmit} style={{ padding: '24px' }}>
-              <div className="info-note" style={{ marginBottom: '24px', padding: '16px', background: '#e0f2fe', color: '#0369a1', borderRadius: '8px' }}>
-                <strong>Note:</strong> You can {editingStepId ? "edit" : "add"} step details directly here.
+              <div className="info-note" style={{ marginBottom: '24px', padding: '16px', background: '#e0f2fe', color: '#0369a1', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <FiInfo style={{ flexShrink: 0 }} />
+                <strong>Note:</strong> Define the sequential steps for cultivation. Multi-language support ensures clarity for all farmers.
               </div>
 
-              {!editingStepId && (
+              {!editingCropId && (
                 <div className="form-group full-width" style={{ marginBottom: '24px' }}>
                   <label>Select Crop</label>
-                  <select name="crop_id" value={formData.crop_id} onChange={handleChange} required style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }}>
+                  <select name="crop_id" value={formData.crop_id} onChange={handleChange} required style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
                     <option value="">-- Choose Crop --</option>
                     {crops.map(c => (
                       <option key={c.id} value={c.id}>{c.crop_name_en}</option>
@@ -339,17 +464,26 @@ const GrowingStepsPage = () => {
                 </div>
               )}
 
-              {renderSection("en", "Section 1: English (EN)")}
-              {renderSection("si", "Section 2: Sinhala (SI)")}
-              {renderSection("ta", "Section 3: Tamil (TA)")}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <h4 style={{ margin: 0, fontSize: '16px', color: '#1e293b' }}>Cultivation Steps</h4>
+                {!editingCropId && (
+                  <button type="button" onClick={addStepRow} style={{ background: '#16a34a', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: '600' }}>
+                    <FiPlus /> Add Another Step
+                  </button>
+                )}
+              </div>
+
+              {renderLanguageSection("en", "Section 1: English (EN)", "title_en", "desc_en")}
+              {renderLanguageSection("si", "Section 2: Sinhala (SI)", "title_si", "desc_si")}
+              {renderLanguageSection("ta", "Section 3: Tamil (TA)", "title_ta", "desc_ta")}
 
               <div className="modal-footer full-width" style={{ marginTop: '24px' }}>
                 <button type="button" className="secondary-btn" onClick={closeModal}>
                   Cancel
                 </button>
-                <button type="submit" className="primary-btn" disabled={submitting}>
-                  {submitting ? "Updating..." : "Update Step"}
-                </button>
+                 <button type="submit" className="primary-btn" disabled={submitting}>
+                   {submitting ? "Saving..." : editingCropId ? "Update All Steps" : "Save Steps"}
+                 </button>
               </div>
             </form>
           </div>
