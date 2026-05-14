@@ -222,8 +222,8 @@ const UsersPage = () => {
       </div>
 
       <div className="premium-card-list">
-        <div className="card-header-row" style={{ margin: 0, padding: '0 24px' }}>
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><FiUserPlus color="#16a34a" /> All User Profiles</h3>
+        <div className="card-header-row" style={{ margin: '8px 0 24px 0', padding: '0 24px' }}>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: '10px', letterSpacing: '-0.01em' }}><FiUserPlus color="#16a34a" /> All User Profiles</h3>
           <span className="record-count">{filteredUsers.length} records</span>
         </div>
 

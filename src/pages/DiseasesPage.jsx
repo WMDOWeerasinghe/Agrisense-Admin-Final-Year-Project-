@@ -23,7 +23,7 @@ const DiseasesPage = () => {
   const [editingDiseaseId, setEditingDiseaseId] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [severityFilter, setSeverityFilter] = useState("all");
+
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
 
@@ -267,16 +267,7 @@ const DiseasesPage = () => {
             />
           </div>
 
-          <select
-            className="filter-select"
-            value={severityFilter}
-            onChange={(e) => setSeverityFilter(e.target.value)}
-          >
-            <option value="all">All Severity</option>
-            <option value="High">High</option>
-            <option value="Medium">Medium</option>
-            <option value="Low">Low</option>
-          </select>
+
         </div>
 
         <button className="add-btn" onClick={openAddModal}>

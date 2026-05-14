@@ -43,7 +43,9 @@ const ContactsPage = () => {
       .select("*")
       .order("created_at", { ascending: false });
 
-    if (!error) {
+    if (error) {
+      console.error("Fetch contacts error:", error);
+    } else {
       setContacts(data || []);
     }
 
@@ -143,28 +145,22 @@ const ContactsPage = () => {
 
     const payload = {
       office_name_en: formData.office_name_en,
-      type_en: formData.type_en,
+      office_name_si: formData.office_name_si,
+      office_name_ta: formData.office_name_ta,
+      type: formData.type_en, // Mapping EN type to the single 'type' column in DB
       phone: formData.phone,
       district: formData.district,
-      office_name_si: formData.office_name_si,
-      type_si: formData.type_si,
-      office_name_ta: formData.office_name_ta,
-      type_ta: formData.type_ta,
-      // Backward compatibility
-      office_name: formData.office_name_en,
-      type: formData.type_en,
+      updated_at: new Date().toISOString(),
     };
 
     if (editingContact) {
       const { error } = await supabase
         .from("contacts")
-        .update({
-          ...payload,
-          updated_at: new Date().toISOString(),
-        })
+        .update(payload)
         .eq("id", editingContact.id);
 
       if (error) {
+        console.error("Update contact error:", error);
         alert("Failed to update contact");
       } else {
         closeModal();
@@ -174,6 +170,7 @@ const ContactsPage = () => {
       const { error } = await supabase.from("contacts").insert([payload]);
 
       if (error) {
+        console.error("Add contact error:", error);
         alert("Failed to add contact");
       } else {
         closeModal();

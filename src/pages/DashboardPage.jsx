@@ -4,9 +4,9 @@ import Layout from "../components/Layout";
 import StatCard from "../components/StatCard";
 import { supabase } from "../lib/supabase";
 import { 
-  FiClock, FiFilter, FiActivity, FiUsers, FiInfo, FiDatabase, 
+  FiClock, FiActivity, FiUsers, FiInfo, FiDatabase, 
   FiAlertTriangle, FiCheckCircle, FiTrendingUp, FiMap, FiPieChart,
-  FiSearch, FiBell, FiPlus, FiChevronDown, FiCalendar
+  FiSearch, FiBell, FiPlus, FiChevronDown
 } from "react-icons/fi";
 import { GoHome } from "react-icons/go";
 
@@ -14,7 +14,7 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, 
   ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, Legend 
 } from 'recharts';
-import slMapImg from "../assets/sri_lanka_map_silhouette_1777840451578.png";
+
 
 const DashboardPage = () => {
   const navigate = useNavigate();
@@ -25,8 +25,7 @@ const DashboardPage = () => {
     users: 7,
   });
   
-  const [timeFilter, setTimeFilter] = useState("This Month");
-  const [cropFilter, setCropFilter] = useState("All Crops");
+
 
   const [recentUsers, setRecentUsers] = useState([]);
   const [newUsersCount, setNewUsersCount] = useState(0);
@@ -60,13 +59,26 @@ const DashboardPage = () => {
   };
 
   const processDistrictData = (users) => {
-    return [
-      { name: 'Matale', users: 3 },
-      { name: 'Jaffna', users: 2 },
-      { name: 'Galle', users: 1 },
-      { name: 'Colombo', users: 1 },
-      { name: 'Other', users: 1 },
-    ];
+    if (!users || users.length === 0) {
+      return [
+        { name: 'Matale', users: 0 },
+        { name: 'Jaffna', users: 0 },
+        { name: 'Galle', users: 0 },
+        { name: 'Colombo', users: 0 },
+        { name: 'Other', users: 0 },
+      ];
+    }
+
+    const counts = {};
+    users.forEach(u => {
+      const d = u.district || 'Other';
+      counts[d] = (counts[d] || 0) + 1;
+    });
+
+    return Object.keys(counts).map(name => ({
+      name,
+      users: counts[name]
+    })).sort((a, b) => b.users - a.users).slice(0, 5);
   };
 
   const processSeverityData = (diseases) => {
@@ -103,12 +115,14 @@ const DashboardPage = () => {
         { data: diseasesData, count: diseasesCount }, 
         { count: usersCount },
         { data: recentUsersData },
+        { data: allUsersDistricts },
       ] = await Promise.all([
           supabase.from("news").select("*", { count: "exact", head: true }),
           supabase.from("crops").select("*", { count: "exact", head: true }),
           supabase.from("crop_diseases").select("severity", { count: "exact" }),
           supabase.from("profiles").select("*", { count: "exact", head: true }),
           supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(5),
+          supabase.from("profiles").select("district"),
         ]);
 
       setStats({
@@ -119,7 +133,7 @@ const DashboardPage = () => {
       });
       
       setRecentUsers(recentUsersData || []);
-      setDistrictData(processDistrictData());
+      setDistrictData(processDistrictData(allUsersDistricts));
       setSeverityData(processSeverityData(diseasesData));
     };
 
@@ -136,54 +150,16 @@ const DashboardPage = () => {
   return (
     <Layout title="Admin Dashboard" subtitle="System overview and analytics">
       
-      {/* Top Controls Row */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <div className="filter-select-pill" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '8px', background: '#fff', padding: '0 16px', borderRadius: '12px', border: '1px solid #e2e8f0', cursor: 'pointer', height: '44px' }}>
-            <FiCalendar style={{ color: '#2E7D32' }} /> 
-            <select 
-              value={timeFilter} 
-              onChange={(e) => setTimeFilter(e.target.value)}
-              style={{ border: 'none', background: 'transparent', outline: 'none', cursor: 'pointer', fontWeight: '600', color: '#475569', fontSize: '14px', appearance: 'none', paddingRight: '20px' }}
-            >
-              <option value="Today">Today</option>
-              <option value="This Week">This Week</option>
-              <option value="This Month">This Month</option>
-              <option value="This Year">This Year</option>
-            </select>
-            <FiChevronDown style={{ position: 'absolute', right: '12px', pointerEvents: 'none' }} />
-          </div>
+      {/* Removed Top Controls Row to shift cards up */}
 
-          <div className="filter-select-pill" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '8px', background: '#fff', padding: '0 16px', borderRadius: '12px', border: '1px solid #e2e8f0', cursor: 'pointer', height: '44px' }}>
-            <FiFilter style={{ color: '#2E7D32' }} />
-            <select 
-              value={cropFilter} 
-              onChange={(e) => setCropFilter(e.target.value)}
-              style={{ border: 'none', background: 'transparent', outline: 'none', cursor: 'pointer', fontWeight: '600', color: '#475569', fontSize: '14px', appearance: 'none', paddingRight: '20px' }}
-            >
-              <option value="All Crops">All Crops</option>
-              <option value="Rice">Rice</option>
-              <option value="Onion">Onion</option>
-              <option value="Potato">Potato</option>
-              <option value="Carrot">Carrot</option>
-            </select>
-            <FiChevronDown style={{ position: 'absolute', right: '12px', pointerEvents: 'none' }} />
-          </div>
-        </div>
-        
-        <button className="add-btn" onClick={() => navigate('/crops')}>
-          <FiPlus /> Add Crop
-        </button>
-      </div>
-
-      <section className="stats-grid" style={{ marginBottom: '24px' }}>
+      <section className="stats-grid" style={{ marginBottom: '32px' }}>
         {statsData.map((item) => (
           <StatCard key={item.id} {...item} />
         ))}
       </section>
       
       {/* Charts & Activity Row */}
-      <div className="dashboard-row two-columns" style={{ marginBottom: '24px' }}>
+      <div className="dashboard-row two-columns" style={{ marginBottom: '32px' }}>
         <div className="info-card" style={{ padding: '24px' }}>
           <div className="card-header-row" style={{ marginBottom: '20px' }}>
             <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '18px' }}>
@@ -247,7 +223,6 @@ const DashboardPage = () => {
         <div className="info-card" style={{ padding: '24px' }}>
           <div className="card-header-row" style={{ marginBottom: '20px' }}>
             <h3 style={{ fontSize: '18px' }}>Recent Activity</h3>
-            <button style={{ fontSize: '12px', color: '#2E7D32', fontWeight: '600', background: '#e8f5e9', border: '1px solid #2E7D32', padding: '4px 12px', borderRadius: '8px' }}>View All</button>
           </div>
           
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -275,7 +250,7 @@ const DashboardPage = () => {
       </div>
 
       {/* Bottom Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
         <div className="info-card" style={{ padding: '24px', position: 'relative', overflow: 'hidden' }}>
           <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '17px', marginBottom: '20px' }}>
             <FiMap color="#2E7D32" /> Geographic User Reach
@@ -290,7 +265,6 @@ const DashboardPage = () => {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <img src={slMapImg} alt="Sri Lanka Map" style={{ width: '120px', opacity: 0.8, filter: 'hue-rotate(60deg)' }} />
           </div>
         </div>
 
@@ -321,48 +295,7 @@ const DashboardPage = () => {
           </div>
         </div>
 
-        <div className="info-card" style={{ padding: '24px', background: '#1B5E20', color: '#fff' }}>
-          <h3 style={{ color: '#fff', fontSize: '18px', marginBottom: '24px' }}>System Summary</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-              <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <GoHome size={20} />
-              </div>
-              <div>
-                <p style={{ fontSize: '11px', color: '#A5D6A7', textTransform: 'uppercase', fontWeight: '700' }}>Most Active District</p>
-                <p style={{ fontSize: '16px', fontWeight: '800' }}>Matale</p>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-              <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <FiPlus size={20} />
-              </div>
-              <div>
-                <p style={{ fontSize: '11px', color: '#A5D6A7', textTransform: 'uppercase', fontWeight: '700' }}>Critical Diseases</p>
-                <p style={{ fontSize: '16px', fontWeight: '800' }}>22 Recorded</p>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-              <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <FiDatabase size={20} />
-              </div>
-              <div>
-                <p style={{ fontSize: '11px', color: '#A5D6A7', textTransform: 'uppercase', fontWeight: '700' }}>Database Integrity</p>
-                <p style={{ fontSize: '16px', fontWeight: '800' }}>Optimal</p>
-              </div>
-            </div>
-            
-            <div style={{ marginTop: '10px', textAlign: 'center' }}>
-              <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center' }}>
-                <div style={{ width: '60px', height: '60px', borderRadius: '20px', background: 'rgba(165, 214, 167, 0.2)', color: '#A5D6A7', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '10px' }}>
-                  <FiCheckCircle size={32} />
-                </div>
-                <p style={{ fontWeight: '800', fontSize: '14px' }}>System Healthy</p>
-                <p style={{ fontSize: '11px', color: '#A5D6A7' }}>All systems operational</p>
-              </div>
-            </div>
-          </div>
-        </div>
+
       </div>
 
     </Layout>

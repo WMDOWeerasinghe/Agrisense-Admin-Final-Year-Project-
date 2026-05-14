@@ -1,173 +1,120 @@
-# Agrisense Admin System
+# AgriSense Admin Dashboard
 
-Agrisense Admin System is a React + Vite web dashboard built for managing agriculture-related data for the Agrisense mobile application. This admin panel connects to the same Supabase backend used by the mobile app and allows admins to manage news, crops, diseases, contacts, and user profiles.
+[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.io/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-## Features
+> A powerful, premium administrative command center for the AgriSense ecosystem. Manage crops, diseases, news, and community data with precision and ease.
 
-### Admin Authentication
+---
 
-* Secure admin login with Supabase Authentication
-* Protected routes for admin-only access
-* Role-based access using the `profiles` table
+## Overview
 
-### Dashboard
+AgriSense Admin is a sophisticated web-based dashboard designed to empower agricultural administrators. Built with a modern tech stack and a focus on visual excellence, it serves as the backbone for the AgriSense mobile application, providing real-time data management through a shared Supabase infrastructure.
 
-* Live statistics loaded from Supabase
-* Overview of total news, crops, diseases, and users
-* Desktop-style admin layout with sidebar and topbar
+---
 
-### News Management
+## Key Features
 
-* Add, edit, delete news
-* Draft / published workflow
-* Search and filter by status
-* Image upload with Supabase Storage
+### Intelligent Dashboard
+- **Real-time Analytics:** Instant overview of system-wide statistics including total news, crops, diseases, and user growth.
+- **Visual Insights:** Interactive charts and activity feeds to track platform engagement.
+- **Premium UI:** A clean, desktop-optimized layout featuring a dynamic sidebar and responsive design.
 
-### Crop Management
+### Content Management (News)
+- **Full CRUD Support:** Create, update, and manage agricultural news with ease.
+- **Workflow Optimization:** Manage drafts, publication status, and featured content.
+- **Media Integration:** Seamless image uploads handled via Supabase Storage.
 
-* Add and edit crop guides
-* Upload crop image
-* Store cultivation guide details such as:
+### Crop & Disease Intelligence
+- **Cultivation Guides:** Detailed management of planting times, spacing, and watering requirements.
+- **Interactive Growing Steps:** Dynamic creation of icon-based cultivation milestones.
+- **Disease Diagnostics:** Comprehensive database linking symptoms and treatments to specific crops.
 
-  * planting time
-  * spacing
-  * watering
-* Add dynamic growing steps with:
+### User & Community Management
+- **Profile Moderation:** View and manage user roles, districts, and account statuses.
+- **Contact Directory:** Maintain a curated list of support offices and hotline numbers for farmer assistance.
 
-  * icon
-  * title
-  * description
-* Add crop-specific diseases with:
-
-  * disease name
-  * severity
-  * symptoms
-  * treatment
-
-### Disease Management
-
-* Add, edit, and delete disease records
-* Link diseases to crops
-* Store severity, symptoms, and treatment
-* Image upload support
-* Search and filter by severity
-
-### Contacts Management
-
-* Add, edit, and delete important contact records
-* Manage support offices, hotline numbers, and district-based contacts
-
-### Users Management
-
-* View and manage profile records
-* Edit user role, district, and status
-* Search and filter users
+---
 
 ## Tech Stack
 
-* **Frontend:** React, Vite, React Router
-* **Backend:** Supabase
-* **Database:** PostgreSQL (via Supabase)
-* **Storage:** Supabase Storage
-* **Styling:** Custom CSS
-* **Icons:** React Icons
+| Layer | Technology |
+| :--- | :--- |
+| **Framework** | [React 18](https://reactjs.org/) |
+| **Build Tool** | [Vite](https://vitejs.dev/) |
+| **Backend / Auth** | [Supabase](https://supabase.io/) |
+| **Database** | [PostgreSQL](https://www.postgresql.org/) |
+| **Styling** | Custom CSS (Modern Aesthetic) |
+| **Icons** | [React Icons](https://react-icons.github.io/react-icons/) |
+| **Charts** | [Recharts](https://recharts.org/) |
+
+---
 
 ## Project Structure
 
 ```bash
 src/
-  components/
-    Layout.jsx
-    Sidebar.jsx
-    Topbar.jsx
-    StatCard.jsx
-    TableCard.jsx
-    ProtectedRoute.jsx
-  lib/
-    supabase.js
-  pages/
-    LoginPage.jsx
-    DashboardPage.jsx
-    NewsPage.jsx
-    CropsPage.jsx
-    DiseasesPage.jsx
-    ContactsPage.jsx
-    UsersPage.jsx
-  App.jsx
-  main.jsx
-  index.css
+├── components/          # Reusable UI components (Sidebar, Topbar, StatCard)
+├── lib/                 # Core libraries and Supabase client
+├── pages/               # Functional pages (Dashboard, Crops, News, etc.)
+├── App.jsx              # Main routing and application logic
+└── index.css            # Global design system and premium styles
 ```
 
-## Supabase Setup
+---
 
-Create a `.env` file in the project root:
+## Quick Start
 
-```env
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
+### Prerequisites
+- Node.js (Latest LTS recommended)
+- A Supabase Project
 
-## Installation
-
+### 1. Clone & Install
 ```bash
+git clone <repository-url>
+cd agrisense-admin
 npm install
-npm install react-router-dom @supabase/supabase-js react-icons
 ```
 
-## Run the Project
+### 2. Environment Configuration
+Create a `.env` file in the root directory:
+```env
+VITE_SUPABASE_URL=your_project_url
+VITE_SUPABASE_ANON_KEY=your_anon_key
+```
 
+### 3. Launch Development Server
 ```bash
 npm run dev
 ```
+Visit `http://localhost:5173` to view the dashboard.
 
-The app will start locally at:
+---
 
-```bash
-http://localhost:5173/
-```
+## Security & Access
+Access is restricted to authorized personnel. The system implements a robust three-tier validation:
+1. **Authentication:** Valid Supabase credentials required.
+2. **Profile Mapping:** User must exist in the `profiles` table.
+3. **Role Authorization:** `role` field must be set to `admin`.
 
-## Database Tables Used
+---
 
-Main tables used in this project:
+## Future Roadmap
+- [ ] **Rich Text Editing:** Implementation of a WYSIWYG editor for news.
+- [ ] **Advanced Analytics:** Deeper data visualization for regional crop health.
+- [ ] **Toast Notifications:** Enhanced user feedback for all administrative actions.
+- [ ] **Pagination:** Optimized loading for large-scale data management.
 
-* `profiles`
-* `news`
-* `crops`
-* `crop_growing_steps`
-* `crop_diseases`
-* `diseases`
-* `contacts`
-
-## Admin Login Logic
-
-The system checks:
-
-1. user is authenticated with Supabase
-2. matching row exists in `profiles`
-3. `role = 'admin'`
-
-Only then the user can access the admin dashboard.
-
-## Storage Buckets Used
-
-* `news-images`
-* `crop-images`
-* `disease-images`
-
-## Purpose of the System
-
-This admin system was developed to support the Agrisense mobile application by providing a centralized dashboard for maintaining agricultural content and user-related data. It helps ensure that updates added by administrators are reflected in the mobile app through the shared Supabase backend.
-
-## Future Improvements
-
-* Rich text editor for news content
-* Toast notifications
-* Better activity tracking
-* Charts and analytics widgets
-* Pagination for large datasets
-* User creation flow from admin panel
-* Preview pages for crop and disease guides
+---
 
 ## Author
+**AgriSense Development Team**
+*Final Year Research Project*
 
-Final Year Project - Agrisense Admin System
+---
+
+<p align="center">
+  Built for a Smarter Agricultural Future
+</p>
